@@ -172,7 +172,7 @@ export async function GET(request: NextRequest) {
       } catch (fetchErr: any) {
         lastFetchErr = fetchErr;
         const status = fetchErr.response?.status;
-        if (status === 401 || status === 403 || status === 410) {
+        if (status === 401 || status === 403 || status === 410 || status === 502 || status === 503 || status === 504) {
           const fresh = await tryRefreshStream();
           if (fresh) {
             targetUrl = fresh.hls;
@@ -188,11 +188,13 @@ export async function GET(request: NextRequest) {
               lastFetchErr = e2;
             }
           }
-          if (status === 403 && headers["Origin"] && attempt === 0) {
+          if ((status === 403 || status === 502) && headers["Origin"] && attempt === 0) {
             delete headers["Origin"];
             continue;
           }
-          break;
+          if (status === 401 || status === 403 || status === 410) {
+            break;
+          }
         }
         if (attempt === 0) {
           await new Promise((r) => setTimeout(r, 250));
