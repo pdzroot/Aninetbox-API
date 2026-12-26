@@ -795,7 +795,7 @@ export default function HomePage() {
             className="flex items-center gap-2 cursor-pointer"
           >
             <img src="/logo.svg" alt="" className="w-6 h-6" />
-            <span className="font-bold text-[15px] tracking-tight text-white">AniFlow API</span>
+            <span className="font-bold text-[15px] tracking-tight text-white">aninetbox</span>
           </button>
           <nav className="hidden md:flex items-center text-[13px] text-zinc-400">
             {[
@@ -1156,7 +1156,7 @@ export default function HomePage() {
                 className="absolute inset-0 w-full h-full border-0"
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
-                title="AniFlow player"
+                title="aninetbox player"
               />
             </div>
 
@@ -1519,7 +1519,7 @@ player.contentWindow?.postMessage({
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-16 mt-20 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-zinc-500">
         <div className="flex items-center gap-2">
           <img src="/logo.svg" alt="" className="w-5 h-5 opacity-70" />
-          <span>AniFlow API — Anime, Movies & TV Streaming</span>
+          <span>aninetbox — Anime, Movies & TV Streaming</span>
         </div>
         <div>MIT License · Self-hostable Next.js 14 Service</div>
       </footer>

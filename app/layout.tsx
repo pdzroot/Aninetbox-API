@@ -16,12 +16,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "AniFlow API — High-Performance Anime Streaming & Embed API",
-    template: "%s | AniFlow API",
+    default: "aninetbox — High-Performance Anime Streaming & Embed API",
+    template: "%s | aninetbox",
   },
   description:
     "High-performance anime streaming and video embed API. Embed AniList and MyAnimeList episodes with multi-server failover (Flow, Yuri, Zuri), instant Sub/Dub audio switching, auto-skip intro/outro via AniSkip, edge-proxied HLS, and bidirectional postMessage events.",
-  applicationName: "AniFlow API",
+  applicationName: "aninetbox",
   authors: [
     {
       name: "Michael Stetson",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     },
   ],
   creator: "Michael Stetson",
-  publisher: "AniFlow",
+  publisher: "aninetbox",
   keywords: [
     "anime api",
     "anime embed",
@@ -56,8 +56,7 @@ export const metadata: Metadata = {
     "react anime player",
     "nextjs anime player",
     "anime embed player",
-    "aniflow",
-    "aniflow api",
+    "aninetbox",
   ],
   category: "technology",
   alternates: {
@@ -67,8 +66,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "AniFlow API",
-    title: "AniFlow API — Stream Anime on Any Website",
+    siteName: "aninetbox",
+    title: "aninetbox — Stream Anime on Any Website",
     description:
       "High-performance AniList & MAL video player embeds. Multi-server streaming (Flow, Yuri, Zuri), instant Sub/Dub switching, auto-skip intro/outro, and bidirectional postMessage sync.",
     images: [
@@ -76,19 +75,19 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 512,
         height: 512,
-        alt: "AniFlow API — Anime Streaming & Embed Player",
+        alt: "aninetbox — Anime Streaming & Embed Player",
       },
       {
         url: "/icons/aniflow-512.png",
         width: 512,
         height: 512,
-        alt: "AniFlow API Logo",
+        alt: "aninetbox Logo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AniFlow API — Stream Anime on Any Website",
+    title: "aninetbox — Stream Anime on Any Website",
     description:
       "High-performance anime streaming and embed API. Support for AniList & MAL IDs, multi-server routing, sub/dub switching, and AniSkip integration.",
     images: ["/og-image.png"],
@@ -129,13 +128,13 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       url: siteUrl,
-      name: "AniFlow API",
+      name: "aninetbox",
       description:
         "High-performance anime streaming and video embed API with a modern player.",
       publisher: {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
-        name: "AniFlow",
+        name: "aninetbox",
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
@@ -146,7 +145,7 @@ const jsonLd = {
     {
       "@type": "WebApplication",
       "@id": `${siteUrl}/#webapp`,
-      name: "AniFlow API",
+      name: "aninetbox",
       url: siteUrl,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "All",
@@ -175,18 +174,18 @@ const jsonLd = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "How do I embed the AniFlow video player into my website?",
+          name: "How do I embed the aninetbox video player into my website?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Embedding AniFlow is as simple as inserting a standard HTML <iframe> element. For example: <iframe src=\"https://api.aniflow.cc/embed/ani/16498/1/sub\" allow=\"autoplay; fullscreen; picture-in-picture\" />.",
+            text: "Embedding aninetbox is as simple as inserting a standard HTML <iframe> element. For example: <iframe src=\"https://api.aniflow.cc/embed/ani/16498/1/sub\" allow=\"autoplay; fullscreen; picture-in-picture\" />.",
           },
         },
         {
           "@type": "Question",
-          name: "Does AniFlow API support both AniList and MyAnimeList (MAL) IDs?",
+          name: "Does aninetbox support both AniList and MyAnimeList (MAL) IDs?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes! AniFlow natively supports both AniList IDs (/embed/ani/:id/:ep/:audio) and MyAnimeList IDs (/embed/mal/:id/:ep/:audio) with automated metadata mapping.",
+            text: "Yes! aninetbox natively supports both AniList IDs (/embed/ani/:id/:ep/:audio) and MyAnimeList IDs (/embed/mal/:id/:ep/:audio) with automated metadata mapping.",
           },
         },
         {
@@ -194,7 +193,7 @@ const jsonLd = {
           name: "How does the multi-server stream route engine work?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "AniFlow integrates 4 independent streaming providers: Flow 1 (primary engine), Flow 2 (backup mirror), Yuri (specialized extractor), and Zuri (dedicated subbed catalog) with automated failover.",
+            text: "aninetbox integrates 4 independent streaming providers: Flow 1 (primary engine), Flow 2 (backup mirror), Yuri (specialized extractor), and Zuri (dedicated subbed catalog) with automated failover.",
           },
         },
         {
@@ -202,7 +201,7 @@ const jsonLd = {
           name: "How does automatic intro and outro skipping work with AniSkip?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "AniFlow queries the AniSkip database in real time to fetch precise millisecond timestamps for opening (OP) and ending (ED) sequences, displaying interactive markers on the timeline scrubber.",
+            text: "aninetbox queries the AniSkip database in real time to fetch precise millisecond timestamps for opening (OP) and ending (ED) sequences, displaying interactive markers on the timeline scrubber.",
           },
         },
         {
@@ -210,15 +209,15 @@ const jsonLd = {
           name: "Can I synchronize watch time and receive playback events in my app?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. AniFlow features a bidirectional HTML5 postMessage bridge streaming real-time events (aniflow:time, aniflow:play, aniflow:pause, aniflow:complete) to your parent website.",
+            text: "Yes. aninetbox features a bidirectional HTML5 postMessage bridge streaming real-time events (aniflow:time, aniflow:play, aniflow:pause, aniflow:complete) to your parent website.",
           },
         },
         {
           "@type": "Question",
-          name: "Is AniFlow API open-source and ready for production deployment?",
+          name: "Is aninetbox open-source and ready for production deployment?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes, AniFlow is fully open-source under the MIT license, built with Next.js 14, TypeScript, Tailwind CSS, and HLS.js, ready for Docker or Vercel deployment.",
+            text: "Yes, aninetbox is fully open-source under the MIT license, built with Next.js 14, TypeScript, Tailwind CSS, and HLS.js, ready for Docker or Vercel deployment.",
           },
         },
       ],
