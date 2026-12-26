@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/favicon.svg" alt="aninetbox logo" width="100" height="100" />
+  <img src="public/favicon.svg" alt="Aninet Box API logo" width="100" height="100" />
 </p>
 
-<h1 align="center">aninetbox (AniFlow API)</h1>
+<h1 align="center">Aninet Box API</h1>
 
 <p align="center">
   Self-hostable streaming embed API, HLS proxy, downloader, and liquid-glass player for Anime, Movies, and TV Shows. Pass an AniList, MyAnimeList, or TMDB ID and get a playable stream.
@@ -34,7 +34,7 @@
 - **Season selection:** Anime and TV shows have a **Season** dropdown, at the top right of the player (anime) and on the home page (anime and TV). Anime seasons are also listed under **Settings → Season**. The list fills in automatically from AniList (anime) or TMDB (TV).
 - **All anime dubs:** The player and playground show every dub an episode actually has, such as Hindi, Tamil and Telugu. If the requested dub is missing, playback falls back to English or Japanese and the viewer is told.
 - **Search by name:** Find anime, movies and TV shows by title on the home page instead of looking up IDs. Anime results show posters.
-- **New name and logo:** The visible branding is now **aninetbox**.
+- **New name and logo:** The visible branding is now **Aninet Box API**.
 
 ### Added
 - **Movies & TV Shows Support (TMDB):** Full embed, JSON Play API, direct `.m3u8`/`.meu8` streaming, and `.mp4` downloads powered by TMDB metadata (`lib/tmdb.ts`) and Vidly media providers (`Edge`, `Prism`, `Flux`, `Nimbus`, `Comet`, `Citadel`) via `lib/media-service.ts`.
@@ -53,7 +53,7 @@
 
 ## Overview
 
-AniFlow is a self-hostable backend and HLS player for embedding **Anime**, **Movies**, and **TV Shows** in any website or application. Use the drop-in iframe player, consume the JSON REST API, stream directly to VLC/mpv/`<video>` via `.meu8`/`.m3u8`, or serve direct MP4 downloads.
+Aninet Box API is a self-hostable backend and HLS player for embedding **Anime**, **Movies**, and **TV Shows** in any website or application. Use the drop-in iframe player, consume the JSON REST API, stream directly to VLC/mpv/`<video>` via `.meu8`/`.m3u8`, or serve direct MP4 downloads.
 
 Key capabilities:
 
@@ -82,7 +82,7 @@ Key capabilities:
 | **Buzz** | MegaPlay Buzz | `DUB`, `SUB` | Served through the edge `.m3u8` proxy with dynamic segment handling. |
 
 #### Dub Verification
-Some upstream anime hosts silently serve Japanese audio when an English dub is missing. AniFlow validates dub streams at both API and player layers:
+Some upstream anime hosts silently serve Japanese audio when an English dub is missing. Aninet Box API validates dub streams at both API and player layers:
 - Audio tracks and manifests are inspected before selection.
 - Servers that silently fall back to Japanese audio are excluded from the Dub roster (`audio_fallback`).
 - If an episode has no genuine English dub across any provider, the player automatically falls back to Japanese (`Sub`) with an informative toast and selects the matching track in the menu.
@@ -127,6 +127,8 @@ https://aninetboxapi.up.railway.app/embed/anime/ani/16498/1/audio="hindi"
 ```
 
 ### Seasons
+
+TV shows take the season in the path or as `?season=n`, for example `/embed/tv/1399/2/1/audio="english"`. Anime has no `?season=` parameter.
 
 On AniList each anime season has its own ID. Choosing a season opens episode 1 of that season's ID. Movies, OVAs and one-episode specials are not listed, and the dropdown is hidden when there is only one season.
 
@@ -396,7 +398,7 @@ window.addEventListener("message", (event) => {
 
 Sending commands:
 ```javascript
-const player = document.querySelector("#aniflow-player");
+const player = document.querySelector("#aninetbox-player");
 
 player.contentWindow?.postMessage({
   source: "aniembed",
@@ -414,7 +416,7 @@ Supported commands: `play`, `pause`, `seek` (`{ time }`), `setVolume` (`{ volume
 ## Project Structure
 
 ```text
-aniflow-api/
+aninet-box-api/
 ├── app/
 │   ├── api/
 │   │   ├── anime/
@@ -502,7 +504,7 @@ npm run start
 
 ### Optional Proxy Environment Variables (Cloudflare Bypass on Datacenter Hosts)
 
-If you deploy AniFlow on a cloud/VPS provider whose datacenter IP is flagged by Cloudflare (causing extra Movie/TV servers like `Prism`/`Nimbus`/`Comet`/`Citadel` or `Katana Multi` audio tracks to fail), configure one of the outbound bypass options supported by `lib/proxy-agent.ts` and `lib/vidly.ts`:
+If you deploy Aninet Box API on a cloud/VPS provider whose datacenter IP is flagged by Cloudflare (causing extra Movie/TV servers like `Prism`/`Nimbus`/`Comet`/`Citadel` or `Katana Multi` audio tracks to fail), configure one of the outbound bypass options supported by `lib/proxy-agent.ts` and `lib/vidly.ts`:
 
 ```env
 # HTTP/HTTPS/SOCKS outbound residential proxy
@@ -530,8 +532,8 @@ CMD ["npm", "start"]
 ```
 
 ```bash
-docker build -t aniflow-api .
-docker run -p 3000:3000 aniflow-api
+docker build -t aninet-box-api .
+docker run -p 3000:3000 aninet-box-api
 ```
 
 ---
@@ -544,7 +546,7 @@ docker run -p 3000:3000 aniflow-api
 
 ## Legal Notice
 
-AniFlow is an open-source stream aggregator and playback client intended for educational and integration purposes. It does not host, store, or upload any video files or copyrighted media. All streams and metadata are resolved at request time from publicly reachable third-party sources.
+Aninet Box API is an open-source stream aggregator and playback client intended for educational and integration purposes. It does not host, store, or upload any video files or copyrighted media. All streams and metadata are resolved at request time from publicly reachable third-party sources.
 
 Copyright claims and DMCA requests should be directed to the relevant upstream hosts.
 

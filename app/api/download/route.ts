@@ -24,7 +24,7 @@ function errorResponse(status: number, code: string, error: string) {
 }
 
 function buildFilename(title: string, episode: number, audio: string, ext: string) {
-  const base = (title || "aninetbox").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+  const base = (title || "aninet-box-api").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
   return `${base} - E${String(episode).padStart(2, "0")} [${audio.toUpperCase()}].${ext}`;
 }
 

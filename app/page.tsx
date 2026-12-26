@@ -437,7 +437,7 @@ function Endpoint({ method = "GET", path, desc, example }: { method?: string; pa
       <div className="min-w-0">
         <div className="flex items-center gap-2.5 font-mono text-[13px] min-w-0">
           <span className="text-[10px] font-semibold tracking-wider text-zinc-500">{method}</span>
-          <span className="text-white truncate font-medium">{path}</span>
+          <span className="text-white break-all font-medium">{path}</span>
         </div>
         <p className="text-[14px] text-zinc-400 mt-1.5 leading-relaxed max-w-2xl">{desc}</p>
       </div>
@@ -487,7 +487,7 @@ export default function HomePage() {
   const [downloadHint, setDownloadHint] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [activeDocTab, setActiveDocTab] = useState<DocTab>("endpoints");
-  const [origin, setOrigin] = useState("https://api.aniflow.cc");
+  const [origin, setOrigin] = useState("https://aninetboxapi.up.railway.app");
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -852,7 +852,7 @@ export default function HomePage() {
             className="flex items-center gap-2 cursor-pointer"
           >
             <img src="/logo.svg" alt="" className="w-6 h-6" />
-            <span className="font-bold text-[15px] tracking-tight text-white">aninetbox</span>
+            <span className="font-bold text-[15px] tracking-tight text-white">Aninet Box API</span>
           </button>
           <nav className="hidden md:flex items-center text-[13px] text-zinc-400">
             {[
@@ -870,7 +870,7 @@ export default function HomePage() {
               </button>
             ))}
             <a
-              href="https://github.com/realmichaelstetson/AniFlow-API"
+              href="https://github.com/pdzroot/AniFlow-API"
               target="_blank"
               rel="noreferrer"
               className="h-9 px-3.5 rounded-full hover:text-white transition-colors flex items-center"
@@ -1254,7 +1254,7 @@ export default function HomePage() {
                 className="absolute inset-0 w-full h-full border-0"
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
-                title="aninetbox player"
+                title="Aninet Box API player"
               />
             </div>
 
@@ -1359,19 +1359,34 @@ export default function HomePage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Embed Endpoints</span>
                 </div>
                 <Endpoint
-                  path="/embed/anime/{ani|mal}/{id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
-                  desc="Embed player for Anime. Directly set audio to 'english', 'japanese', or query ?audio=... Pick source with ?server=."
+                  path="/embed/anime/{ani|mal}/{id}/{episode}/audio=&quot;{language}&quot;"
+                  desc="Embed player for Anime. {language} can be english, japanese, hindi, tamil, telugu, kannada, malayalam and more, if the episode has that dub. Each season has its own AniList ID. Pick source with ?server=."
                   example={`${origin}/embed/anime/ani/16498/1/audio="english"`}
                 />
                 <Endpoint
-                  path="/embed/movie/{tmdb_id}/audio=&quot;english&quot; | &quot;japanese&quot;"
-                  desc="Embed player for Movies via TMDB ID. Supports audio='english', 'japanese', 'polish', 'spanish', etc."
+                  path="/embed/movie/{tmdb_id}/audio=&quot;{language}&quot;"
+                  desc="Embed player for Movies via TMDB ID. {language} can be english, japanese, hindi, spanish, french, german, polish and more, if the movie has that track."
                   example={`${origin}/embed/movie/550/audio="english"`}
                 />
                 <Endpoint
-                  path="/embed/tv/{tmdb_id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
-                  desc="Embed player for TV Shows. Supports season either in path (/embed/tv/{tmdb_id}/{season}/{episode}/...) or as ?season=n."
+                  path="/embed/tv/{tmdb_id}/{episode}/audio=&quot;{language}&quot;"
+                  desc="Embed player for TV Shows. Choose the season in the path (/embed/tv/{tmdb_id}/{season}/{episode}/...) or with ?season=n. {language} works as for movies."
                   example={`${origin}/embed/tv/1399/1/audio="english"?season=1`}
+                />
+
+                {/* Seasons */}
+                <div className="pt-5 pb-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Seasons & Languages</span>
+                </div>
+                <Endpoint
+                  path="/embed/anime/ani/{season_anilist_id}/{episode}/audio=&quot;hindi&quot;"
+                  desc="Anime seasons have separate AniList IDs. Attack on Titan: S1 16498, S2 20958, S3 99147, S3 Part 2 104578, Final 110277, Final Part 2 131681. The player also has a Season dropdown."
+                  example={`${origin}/embed/anime/ani/20958/1/audio="hindi"`}
+                />
+                <Endpoint
+                  path="/embed/tv/{tmdb_id}/{season}/{episode}/audio=&quot;{language}&quot;"
+                  desc="TV show with the season number in the path."
+                  example={`${origin}/embed/tv/1399/2/1/audio="english"`}
                 />
 
                 {/* Download endpoints */}
@@ -1379,17 +1394,17 @@ export default function HomePage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Download Endpoints</span>
                 </div>
                 <Endpoint
-                  path="/api/download/anime/{ani|mal}/{id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/api/download/anime/{ani|mal}/{id}/{episode}/audio=&quot;{language}&quot;"
                   desc="Stream MP4 download of an anime episode with selected audio track. Supports ?quality=1080|720|480."
                   example={`${origin}/api/download/anime/ani/16498/1/audio="english"`}
                 />
                 <Endpoint
-                  path="/api/download/movie/{tmdb_id}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/api/download/movie/{tmdb_id}/audio=&quot;{language}&quot;"
                   desc="Stream MP4 download of a movie by TMDB ID with chosen audio track remuxed in."
                   example={`${origin}/api/download/movie/550/audio="english"`}
                 />
                 <Endpoint
-                  path="/api/download/tv/{tmdb_id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/api/download/tv/{tmdb_id}/{episode}/audio=&quot;{language}&quot;"
                   desc="Stream MP4 download of a TV episode by TMDB ID with chosen audio track. Supports ?season=n."
                   example={`${origin}/api/download/tv/1399/1/audio="english"?season=1`}
                 />
@@ -1399,17 +1414,17 @@ export default function HomePage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">Direct HLS (Meu8 / M3u8) Endpoints</span>
                 </div>
                 <Endpoint
-                  path="/meu8/anime/{ani|mal}/{id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/meu8/anime/{ani|mal}/{id}/{episode}/audio=&quot;{language}&quot;"
                   desc="Proxied .m3u8 master playlist with requested audio set as primary default track for VLC, mpv, ExoPlayer."
                   example={`${origin}/meu8/anime/ani/16498/1/audio="english"`}
                 />
                 <Endpoint
-                  path="/meu8/movie/{tmdb_id}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/meu8/movie/{tmdb_id}/audio=&quot;{language}&quot;"
                   desc="Direct HLS playlist for movies with selected audio track as default."
                   example={`${origin}/meu8/movie/550/audio="english"`}
                 />
                 <Endpoint
-                  path="/meu8/tv/{tmdb_id}/{episode}/audio=&quot;english&quot; | &quot;japanese&quot;"
+                  path="/meu8/tv/{tmdb_id}/{episode}/audio=&quot;{language}&quot;"
                   desc="Direct HLS playlist for TV shows with selected audio track as default. Supports ?season=n."
                   example={`${origin}/meu8/tv/1399/1/audio="english"?season=1`}
                 />
@@ -1419,17 +1434,17 @@ export default function HomePage() {
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">JSON Play APIs</span>
                 </div>
                 <Endpoint
-                  path="/api/anime/play?anilistId={id}&episode={n}&audio={en|jp}"
+                  path="/api/anime/play?anilistId={id}&episode={n}&audio={en|ja|hi|ta|te}"
                   desc="JSON response with resolved video streams, audio tracks, subtitles and skip timestamps."
                   example={`${origin}/api/anime/play?anilistId=16498&episode=1&audio=en`}
                 />
                 <Endpoint
-                  path="/api/movie/play?tmdb_id={id}&audio={en|jp}"
+                  path="/api/movie/play?tmdb_id={id}&audio={en|ja|hi|ta|te}"
                   desc="JSON response with all movie video sources (Edge, Prism, Flux, Nimbus, Comet, Citadel), subtitles, and audio tracks."
                   example={`${origin}/api/movie/play?tmdb_id=550&audio=en`}
                 />
                 <Endpoint
-                  path="/api/tv/play?tmdb_id={id}&episode={n}&season={s}&audio={en|jp}"
+                  path="/api/tv/play?tmdb_id={id}&episode={n}&season={s}&audio={en|ja|hi|ta|te}"
                   desc="JSON response with TV stream sources, subtitles, audio tracks, and episode metadata."
                   example={`${origin}/api/tv/play?tmdb_id=1399&season=1&episode=1&audio=en`}
                 />
@@ -1502,10 +1517,10 @@ export default function HomePage() {
                   </thead>
                   <tbody className="divide-y divide-white/[0.07]">
                     {[
-                      ["audio", "english, japanese, polish, spanish, german, french, hindi, sub, dub", "english (all routes)", "all embed, download, meu8, play routes"],
+                      ["audio", "english, japanese, hindi, tamil, telugu, kannada, malayalam, spanish, french, german, polish, sub, dub", "english (all routes)", "all embed, download, meu8, play routes"],
                       ["server", "singularity (Edge), prism, flux, nimbus, comet, citadel, katana, flow, kitty", "singularity (movie) / evion (tv) / katana (anime)", "all routes"],
                       ["quality", "1080, 720, 480", "best", "/api/download"],
-                      ["season", "integer (e.g. 1, 2...)", "1", "TV routes"],
+                      ["season", "1, 2, 3... (anime: use that season's AniList ID)", "1", "TV routes"],
                       ["format", "json, m3u8, sources", "json", "/api/play, /api/movie/play, /api/tv/play"],
                       ["startAt", "seconds (progress)", "0", "all /embed routes"],
                       ["autoskipIntro", "1, 0", "1", "all /embed routes"],
@@ -1617,7 +1632,7 @@ player.contentWindow?.postMessage({
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-16 mt-20 border-t border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-zinc-500">
         <div className="flex items-center gap-2">
           <img src="/logo.svg" alt="" className="w-5 h-5 opacity-70" />
-          <span>aninetbox — Anime, Movies & TV Streaming</span>
+          <span>Aninet Box API — Anime, Movies & TV Streaming</span>
         </div>
         <div>MIT License · Self-hostable Next.js 14 Service</div>
       </footer>

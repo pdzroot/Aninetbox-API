@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "aninetbox - High-Performance Anime Streaming & Embed API",
-    short_name: "aninetbox",
+    name: "Aninet Box API - High-Performance Anime Streaming & Embed API",
+    short_name: "Aninet Box API",
     description:
       "High-performance anime streaming and video embed API with AniList & MAL support.",
     start_url: "/",

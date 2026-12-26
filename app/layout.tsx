@@ -3,7 +3,7 @@ import "./globals.css";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://api.aniflow.cc");
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://aninetboxapi.up.railway.app");
 
 export const viewport: Viewport = {
   themeColor: "#000000",
@@ -16,20 +16,20 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "aninetbox — High-Performance Anime Streaming & Embed API",
-    template: "%s | aninetbox",
+    default: "Aninet Box API — High-Performance Anime Streaming & Embed API",
+    template: "%s | Aninet Box API",
   },
   description:
     "High-performance anime streaming and video embed API. Embed AniList and MyAnimeList episodes with multi-server failover (Flow, Yuri, Zuri), instant Sub/Dub audio switching, auto-skip intro/outro via AniSkip, edge-proxied HLS, and bidirectional postMessage events.",
-  applicationName: "aninetbox",
+  applicationName: "Aninet Box API",
   authors: [
     {
       name: "Michael Stetson",
-      url: "https://github.com/realmichaelstetson/AniFlow-API",
+      url: "https://github.com/pdzroot/AniFlow-API",
     },
   ],
   creator: "Michael Stetson",
-  publisher: "aninetbox",
+  publisher: "Aninet Box API",
   keywords: [
     "anime api",
     "anime embed",
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     "react anime player",
     "nextjs anime player",
     "anime embed player",
-    "aninetbox",
+    "Aninet Box API",
   ],
   category: "technology",
   alternates: {
@@ -66,8 +66,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "aninetbox",
-    title: "aninetbox — Stream Anime on Any Website",
+    siteName: "Aninet Box API",
+    title: "Aninet Box API — Stream Anime on Any Website",
     description:
       "High-performance AniList & MAL video player embeds. Multi-server streaming (Flow, Yuri, Zuri), instant Sub/Dub switching, auto-skip intro/outro, and bidirectional postMessage sync.",
     images: [
@@ -75,19 +75,19 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "aninetbox — Anime Streaming & Embed Player",
+        alt: "Aninet Box API — Anime Streaming & Embed Player",
       },
       {
         url: "/icons/icon-512.png",
         width: 512,
         height: 512,
-        alt: "aninetbox Logo",
+        alt: "Aninet Box API Logo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "aninetbox — Stream Anime on Any Website",
+    title: "Aninet Box API — Stream Anime on Any Website",
     description:
       "High-performance anime streaming and embed API. Support for AniList & MAL IDs, multi-server routing, sub/dub switching, and AniSkip integration.",
     images: ["/og-image.png"],
@@ -128,13 +128,13 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       url: siteUrl,
-      name: "aninetbox",
+      name: "Aninet Box API",
       description:
         "High-performance anime streaming and video embed API with a modern player.",
       publisher: {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
-        name: "aninetbox",
+        name: "Aninet Box API",
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
@@ -145,7 +145,7 @@ const jsonLd = {
     {
       "@type": "WebApplication",
       "@id": `${siteUrl}/#webapp`,
-      name: "aninetbox",
+      name: "Aninet Box API",
       url: siteUrl,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "All",
@@ -174,18 +174,18 @@ const jsonLd = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "How do I embed the aninetbox video player into my website?",
+          name: "How do I embed the Aninet Box API video player into my website?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Embedding aninetbox is as simple as inserting a standard HTML <iframe> element. For example: <iframe src=\"https://api.aniflow.cc/embed/ani/16498/1/sub\" allow=\"autoplay; fullscreen; picture-in-picture\" />.",
+            text: "Embedding Aninet Box API is as simple as inserting a standard HTML <iframe> element. For example: <iframe src=\"https://aninetboxapi.up.railway.app/embed/ani/16498/1/sub\" allow=\"autoplay; fullscreen; picture-in-picture\" />.",
           },
         },
         {
           "@type": "Question",
-          name: "Does aninetbox support both AniList and MyAnimeList (MAL) IDs?",
+          name: "Does Aninet Box API support both AniList and MyAnimeList (MAL) IDs?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes! aninetbox natively supports both AniList IDs (/embed/ani/:id/:ep/:audio) and MyAnimeList IDs (/embed/mal/:id/:ep/:audio) with automated metadata mapping.",
+            text: "Yes! Aninet Box API natively supports both AniList IDs (/embed/ani/:id/:ep/:audio) and MyAnimeList IDs (/embed/mal/:id/:ep/:audio) with automated metadata mapping.",
           },
         },
         {
@@ -193,7 +193,7 @@ const jsonLd = {
           name: "How does the multi-server stream route engine work?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "aninetbox integrates 4 independent streaming providers: Flow 1 (primary engine), Flow 2 (backup mirror), Yuri (specialized extractor), and Zuri (dedicated subbed catalog) with automated failover.",
+            text: "Aninet Box API integrates 4 independent streaming providers: Flow 1 (primary engine), Flow 2 (backup mirror), Yuri (specialized extractor), and Zuri (dedicated subbed catalog) with automated failover.",
           },
         },
         {
@@ -201,7 +201,7 @@ const jsonLd = {
           name: "How does automatic intro and outro skipping work with AniSkip?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "aninetbox queries the AniSkip database in real time to fetch precise millisecond timestamps for opening (OP) and ending (ED) sequences, displaying interactive markers on the timeline scrubber.",
+            text: "Aninet Box API queries the AniSkip database in real time to fetch precise millisecond timestamps for opening (OP) and ending (ED) sequences, displaying interactive markers on the timeline scrubber.",
           },
         },
         {
@@ -209,15 +209,15 @@ const jsonLd = {
           name: "Can I synchronize watch time and receive playback events in my app?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. aninetbox features a bidirectional HTML5 postMessage bridge streaming real-time events (aniflow:time, aniflow:play, aniflow:pause, aniflow:complete) to your parent website.",
+            text: "Yes. Aninet Box API features a bidirectional HTML5 postMessage bridge streaming real-time events (aniflow:time, aniflow:play, aniflow:pause, aniflow:complete) to your parent website.",
           },
         },
         {
           "@type": "Question",
-          name: "Is aninetbox open-source and ready for production deployment?",
+          name: "Is Aninet Box API open-source and ready for production deployment?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes, aninetbox is fully open-source under the MIT license, built with Next.js 14, TypeScript, Tailwind CSS, and HLS.js, ready for Docker or Vercel deployment.",
+            text: "Yes, Aninet Box API is fully open-source under the MIT license, built with Next.js 14, TypeScript, Tailwind CSS, and HLS.js, ready for Docker or Vercel deployment.",
           },
         },
       ],
