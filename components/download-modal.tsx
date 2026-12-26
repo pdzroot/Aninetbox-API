@@ -82,6 +82,20 @@ function formatDuration(seconds: number): string {
   return `${m}m ${s}s`;
 }
 
+const STANDARD_LANGUAGES = [
+  { code: "en", name: "English" },
+  { code: "ja", name: "Japanese" },
+  { code: "hi", name: "Hindi" },
+  { code: "ta", name: "Tamil" },
+  { code: "te", name: "Telugu" },
+  { code: "kn", name: "Kannada" },
+  { code: "ml", name: "Malayalam" },
+  { code: "es", name: "Spanish" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German" },
+  { code: "pl", name: "Polish" },
+];
+
 export function DownloadModal({
   open,
   onClose,
@@ -261,49 +275,70 @@ export function DownloadModal({
                 </p>
               ) : null}
 
-              {/* Warning if separate audio & no ffmpeg */}
+              {/* Info if separate audio & no ffmpeg */}
               {info.hasSeparateAudio && info.ffmpegAvailable === false && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] text-amber-200">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                   <span>
-                    This stream delivers audio as a separate track. <code>ffmpeg</code> must be installed on the server to merge the selected dub into MP4.
+                    This server uses a separate audio track and <code>ffmpeg</code> is not installed on the host. Clicking download will automatically try muxed fallback servers (<code>buzz</code> / <code>yuri</code>).
                   </span>
                 </div>
               )}
 
-              {/* Audio / Dub Language Selector */}
+              {/* Audio / Dub Language Selector — always available */}
               <div className="space-y-2">
                 <label className="flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-zinc-400">
                   <Volume2 className="w-3.5 h-3.5" />
                   Voice / Audio Language
                 </label>
-                {info.audios && info.audios.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
-                    {info.audios.map((a) => {
-                      const val = a.name.toLowerCase();
-                      const active = selectedAudio === val;
-                      return (
-                        <button
-                          key={`${a.code}-${a.name}`}
-                          type="button"
-                          onClick={() => setSelectedAudio(val)}
-                          className={`px-3 py-2 rounded-xl border text-left text-[13px] transition ${
-                            active
-                              ? "border-indigo-400 bg-indigo-500/20 text-white font-medium"
-                              : "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
-                          }`}
-                        >
-                          <div className="truncate">{a.name}</div>
-                          <div className="text-[11px] text-zinc-400 uppercase">{a.code}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-[13px] text-zinc-400">
-                    Default muxed audio: <span className="text-zinc-200 capitalize">{selectedAudio}</span>
-                  </p>
-                )}
+                {(() => {
+                  const seen = new Set<string>();
+                  const merged: { code: string; name: string; detected: boolean }[] = [];
+                  for (const a of info.audios || []) {
+                    const key = a.name.toLowerCase();
+                    if (!seen.has(key)) {
+                      seen.add(key);
+                      merged.push({ code: a.code, name: a.name, detected: true });
+                    }
+                  }
+                  for (const s of STANDARD_LANGUAGES) {
+                    const key = s.name.toLowerCase();
+                    if (!seen.has(key)) {
+                      seen.add(key);
+                      merged.push({ code: s.code, name: s.name, detected: false });
+                    }
+                  }
+                  return (
+                    <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                      {merged.map((a) => {
+                        const val = a.name.toLowerCase();
+                        const active = selectedAudio === val;
+                        return (
+                          <button
+                            key={`${a.code}-${a.name}`}
+                            type="button"
+                            onClick={() => setSelectedAudio(val)}
+                            className={`px-3 py-2 rounded-xl border text-left text-[13px] transition ${
+                              active
+                                ? "border-indigo-400 bg-indigo-500/20 text-white font-medium"
+                                : "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate">{a.name}</span>
+                              {a.detected && (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">
+                                  LIVE
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-zinc-400 uppercase">{a.code}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Quality Selector with real MB */}

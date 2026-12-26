@@ -83,17 +83,20 @@ export async function GET(request: NextRequest) {
   }
 
   // Reuse the /api/play m3u8 fast-path to pick the provider and get a proxied playlist URL
-  const playUrl = new URL("/api/play", request.url);
-  if (anilistId) playUrl.searchParams.set("anilistId", String(anilistId));
-  if (malId) playUrl.searchParams.set("malId", String(malId));
-  if (q) playUrl.searchParams.set("q", q);
-  playUrl.searchParams.set("episode", String(episode));
-  playUrl.searchParams.set("audio", audio);
-  playUrl.searchParams.set("server", server);
-  playUrl.searchParams.set("format", "m3u8");
+  const buildPlayUrl = (srv: string) => {
+    const playUrl = new URL("/api/play", request.url);
+    if (anilistId) playUrl.searchParams.set("anilistId", String(anilistId));
+    if (malId) playUrl.searchParams.set("malId", String(malId));
+    if (q) playUrl.searchParams.set("q", q);
+    playUrl.searchParams.set("episode", String(episode));
+    playUrl.searchParams.set("audio", audio);
+    playUrl.searchParams.set("server", srv);
+    playUrl.searchParams.set("format", "m3u8");
+    return playUrl;
+  };
 
   const [playRes, title] = await Promise.all([
-    playGET(new NextRequest(playUrl.toString(), { headers: request.headers, method: "GET" })),
+    playGET(new NextRequest(buildPlayUrl(server).toString(), { headers: request.headers, method: "GET" })),
     resolveTitle(anilistId, malId, q),
   ]);
 
@@ -109,6 +112,7 @@ export async function GET(request: NextRequest) {
         {
           success: true,
           title: title || `Anime ${anilistId || malId || q}`,
+          server,
           ...info,
         },
         { status: 200, headers: CORS_HEADERS }
@@ -133,13 +137,40 @@ export async function GET(request: NextRequest) {
     result = streamDownload(plan, request.signal);
   } catch (err: any) {
     if (err?.message === "FFMPEG_REQUIRED") {
-      return errorResponse(
-        501,
-        "FFMPEG_REQUIRED",
-        "This server delivers audio as a separate track; ffmpeg must be installed on the API host to merge it. Try server=buzz or server=yuri."
-      );
+      // Automatically try muxed fallback servers (buzz, yuri) when ffmpeg is not installed
+      const fallbacks = ["buzz", "yuri"].filter((s) => s !== server);
+      let recovered = false;
+      for (const fb of fallbacks) {
+        try {
+          const fbRes = await playGET(
+            new NextRequest(buildPlayUrl(fb).toString(), { headers: request.headers, method: "GET" })
+          );
+          const fbPlaylist = fbRes.headers.get("location");
+          if (!fbPlaylist) continue;
+          const fbPlan = await buildDownloadPlan(fbPlaylist, targetLangCode, quality, request.signal);
+          if (fbPlan.video.segments.length === 0) continue;
+          result = streamDownload(fbPlan, request.signal);
+          plan = fbPlan;
+          recovered = true;
+          break;
+        } catch {
+          // Try next fallback server
+        }
+      }
+      if (!recovered) {
+        return errorResponse(
+          501,
+          "FFMPEG_REQUIRED",
+          "This server delivers audio as a separate track and no muxed fallback server was available. Please install ffmpeg on the API host or try another server/language."
+        );
+      }
+    } else {
+      return errorResponse(500, "DOWNLOAD_ERROR", err?.message || "Failed to start download");
     }
-    return errorResponse(500, "DOWNLOAD_ERROR", err?.message || "Failed to start download");
+  }
+
+  if (!result) {
+    return errorResponse(500, "DOWNLOAD_ERROR", "Failed to start download");
   }
 
   const audioLabel = plan.selectedAudio?.name || audio;
