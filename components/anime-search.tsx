@@ -7,7 +7,6 @@ interface SearchResult {
   id: number;
   idMal: number | null;
   title: { english: string | null; romaji: string };
-  bannerImage: string | null;
   coverImage: { large: string | null } | null;
   seasonYear: number | null;
   format: string | null;
@@ -35,7 +34,7 @@ export function AnimeSearch({ database, onSelect }: { database: "ani" | "mal"; o
           signal: ctrl.signal,
           body: JSON.stringify({
             query: `query ($search: String) { Page(perPage: 10) { media(search: $search, type: ANIME, sort: SEARCH_MATCH, isAdult: false) {
-              id idMal title { english romaji } bannerImage coverImage { large } seasonYear format } } }`,
+              id idMal title { english romaji } coverImage { large } seasonYear format } } }`,
             variables: { search },
           }),
         });
@@ -76,9 +75,9 @@ export function AnimeSearch({ database, onSelect }: { database: "ani" | "mal"; o
       {status === "done" && visible.length === 0 && <p className="text-[12px] text-zinc-400 px-1">No anime found.</p>}
 
       {visible.length > 0 && (
-        <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto custom-scrollbar">
+        <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto custom-scrollbar">
           {visible.map((r) => {
-            const image = r.bannerImage || r.coverImage?.large;
+            const image = r.coverImage?.large;
             return (
               <button
                 key={r.id}
@@ -87,15 +86,14 @@ export function AnimeSearch({ database, onSelect }: { database: "ani" | "mal"; o
                   onSelect(String(database === "mal" ? r.idMal : r.id));
                   setQuery("");
                 }}
-                className="relative h-16 shrink-0 rounded-xl overflow-hidden bg-white/5 ring-1 ring-inset ring-white/10 text-left cursor-pointer group"
+                className="flex items-center gap-3 shrink-0 p-1.5 rounded-xl bg-white/5 hover:bg-white/10 ring-1 ring-inset ring-white/10 text-left cursor-pointer transition-colors"
               >
-                {image && (
-                  <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-opacity" />
-                )}
-                <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 px-2.5 pb-1.5">
-                  <span className="block truncate text-[12.5px] font-semibold text-white">{r.title.english || r.title.romaji}</span>
-                  <span className="block text-[10.5px] text-zinc-300">
+                <span className="w-12 aspect-[2/3] shrink-0 rounded-lg overflow-hidden bg-white/5">
+                  {image && <img src={image} alt="" className="w-full h-full object-cover" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-[12.5px] leading-snug font-semibold text-white">{r.title.english || r.title.romaji}</span>
+                  <span className="block mt-0.5 text-[10.5px] text-zinc-400">
                     {[r.format?.replace("_", " "), r.seasonYear].filter(Boolean).join(" · ")}
                   </span>
                 </span>
