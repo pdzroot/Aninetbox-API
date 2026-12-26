@@ -842,7 +842,7 @@ export function EmbedPlayer({
         let fetchUrl = "";
         const isMovie = mediaType === "movie" || (!mediaType && Boolean(tmdbId) && !seasonNumber && !episodeNumber && !anilistId && !malId);
         const isTv = mediaType === "tv" || (!mediaType && Boolean(tmdbId) && (Boolean(seasonNumber) || Boolean(episodeNumber)) && !anilistId && !malId);
-        const desiredAudioCode = pendingAudioRef.current || cleanAudioParam(selectedType).code;
+        let desiredAudioCode = pendingAudioRef.current || cleanAudioParam(selectedType).code;
 
         if (isMovie) {
           const srvQuery = explicitServerRef.current ? `&server=${encodeURIComponent(server)}` : "";
@@ -989,7 +989,23 @@ export function EmbedPlayer({
         setSources(allAvailableSources);
 
         const anySourceHasDub = allAvailableSources.some((s) => s.type === "DUB" && !(s as any).audio_fallback);
-        const wantsDubInit = !isMovie && !isTv && (selectedType === "dub" || desiredAudioCode === "en");
+        // A regional dub (Hindi, Tamil, ...) that this episode doesn't have falls back to English, then Japanese.
+        const missingDub =
+          !isMovie && !isTv && desiredAudioCode !== "en" && desiredAudioCode !== "ja" &&
+          !allAvailableSources.some((s) =>
+            (s as any).audioTracks?.some((at: any) => at.id === desiredAudioCode || at.lang === desiredAudioCode)
+          );
+        if (missingDub) {
+          const langName = normalizeLanguage(desiredAudioCode, desiredAudioCode).name;
+          desiredAudioCode = anySourceHasDub ? "en" : "ja";
+          pendingAudioRef.current = desiredAudioCode;
+          skipNextLoadStreamRef.current = true;
+          setSelectedType(anySourceHasDub ? "dub" : "sub");
+          showToast("info", `No ${langName} dub for this episode. Playing ${anySourceHasDub ? "English" : "Japanese"}.`);
+        }
+
+        const wantsDubInit =
+          !isMovie && !isTv && ((!missingDub && selectedType === "dub") || desiredAudioCode === "en");
         let didFallbackToSub = false;
 
         if (wantsDubInit && (!anySourceHasDub || data.hasDub === false)) {
@@ -1131,6 +1147,8 @@ export function EmbedPlayer({
           const shouldPreferSelectedUrl =
             Boolean(data.audio_fallback && isDub && selectedSource.type === "DUB") ||
             ((isMovie || isTv) && Boolean(selectedSource.videoUrl)) ||
+            // The API couldn't serve this language from the requested server, but another source has it.
+            Boolean(data.audio_fallback && !missingDub && desiredAudioCode !== "en" && desiredAudioCode !== "ja") ||
             !initialStream;
           setStreamUrl(shouldPreferSelectedUrl ? selectedSource.videoUrl : initialStream);
         } else {

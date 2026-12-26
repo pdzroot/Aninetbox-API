@@ -461,6 +461,7 @@ export default function HomePage() {
   const [episode, setEpisode] = useState(1);
   const [animeAudio, setAnimeAudio] = useState("english");
   const [animeServer, setAnimeServer] = useState("katana");
+  const [animeDubs, setAnimeDubs] = useState<{ key: string; options: typeof ANIME_AUDIO_OPTIONS } | null>(null);
 
   // Movie state
   const [movieId, setMovieId] = useState("550");
@@ -533,6 +534,38 @@ export default function HomePage() {
       ctrl.abort();
     };
   }, [animeId, embedType, mediaKind]);
+
+  // Fetch the dubs this anime episode actually has
+  const animeDubKey = `${embedType}:${animeId}:${episode}`;
+  useEffect(() => {
+    if (mediaKind !== "anime") return;
+    const id = parseInt(animeId, 10);
+    if (!id) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const idParam = embedType === "ani" ? "anilistId" : "malId";
+        const res = await fetch(`/api/anime/play?${idParam}=${id}&episode=${episode}&audio=en`, { signal: ctrl.signal });
+        const d = await res.json();
+        if (!d.success || !Array.isArray(d.sources)) return;
+        const options = buildDynamicAudioOptions(
+          d.sources.map((s: any) => ({
+            audioTracks: [
+              ...(s.audioTracks || []),
+              s.type === "DUB" ? ANIME_AUDIO_OPTIONS[0] : ANIME_AUDIO_OPTIONS[1],
+            ],
+          }))
+        );
+        setAnimeDubs({ key: animeDubKey, options });
+        setAnimeAudio((cur) => (options.some((o) => o.id === cur) ? cur : options[0].id));
+      } catch {}
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [animeId, embedType, episode, mediaKind]);
+  const animeAudioOptions = animeDubs?.key === animeDubKey ? animeDubs.options : ANIME_AUDIO_OPTIONS;
 
   // Fetch Movie details
   useEffect(() => {
@@ -728,7 +761,7 @@ export default function HomePage() {
     const dlQ = new URLSearchParams({ server: animeServer });
     if (quality !== "0") dlQ.set("quality", quality);
     downloadPath = `/api/download/anime/${embedType}/${safeId}/${episode}/audio="${animeAudio}"?${dlQ}`;
-    playApiPath = `/api/anime/play?anilistId=${safeId}&episode=${episode}&audio=${animeAudio === "english" ? "en" : "jp"}`;
+    playApiPath = `/api/anime/play?${embedType === "ani" ? "anilistId" : "malId"}=${safeId}&episode=${episode}&audio=${animeAudio}`;
   } else if (mediaKind === "movie") {
     const safeId = movieId || "550";
     const srvParam = movieServer ? `?server=${encodeURIComponent(movieServer)}` : "";
@@ -982,12 +1015,14 @@ export default function HomePage() {
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">Audio</span>
-                    <Segmented
-                      size="sm"
+                    <AudioSelect
                       value={animeAudio}
-                      options={ANIME_AUDIO_OPTIONS}
-                      onChange={setAnimeAudio}
-                      layoutId="seg-anime-audio"
+                      options={animeAudioOptions}
+                      onChange={(a) => {
+                        setAnimeAudio(a);
+                        // Only Katana carries the regional dubs.
+                        if (a !== "english" && a !== "japanese") setAnimeServer("katana");
+                      }}
                     />
                   </div>
 

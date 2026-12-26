@@ -550,15 +550,17 @@ export async function GET(request: NextRequest) {
         }
 
         if (isMultiLangOverride) {
-          const langSrc =
-            katanaSourcesList.find((s) => s.audioTracks?.some((a) => a.id === targetAudioCode)) || subSrc;
-          const m3u8Url = rewriteM3u8AudioQuery(langSrc.videoUrl, targetAudioCode);
+          const match = katanaSourcesList.find((s) => s.audioTracks?.some((a) => a.id === targetAudioCode));
+          // No such dub for this episode: play English, else Japanese, and say so.
+          const langSrc = match || dubSrc || subSrc;
+          const effAudio = match ? targetAudioCode : dubSrc ? "dub" : "sub";
+          const m3u8Url = rewriteM3u8AudioQuery(langSrc.videoUrl, match ? targetAudioCode : dubSrc ? "en" : "ja");
           resolvedServerName = langSrc.serverName;
           result = {
             server: "Katana",
             serverName: langSrc.serverName,
             provider: "katana",
-            audio: targetAudioCode,
+            audio: effAudio,
             m3u8: m3u8Url,
             fullM3u8: m3u8Url.startsWith("http") ? m3u8Url : `${baseUrl}${m3u8Url}`,
             audioTracks: combinedKatanaAudio.length > 0 ? combinedKatanaAudio : (langSrc.audioTracks || []),
@@ -567,7 +569,7 @@ export async function GET(request: NextRequest) {
             outro: null,
             chapters: [],
             hasDub: Boolean(dubSrc),
-            audio_fallback: false,
+            audio_fallback: !match,
           };
         } else if (!wantsDub || dubSrc) {
           const activeKatana = wantsDub ? dubSrc! : subSrc;
@@ -1084,7 +1086,11 @@ export async function GET(request: NextRequest) {
     }
 
     const finalHasDub = Boolean(streamResult.hasDub || hasAnyAuthenticDub);
-    const finalAudioFallback = Boolean(streamResult.audio_fallback || (audio === "dub" && !finalHasDub));
+    const finalAudioFallback = Boolean(
+      streamResult.audio_fallback ||
+        (audio === "dub" && !finalHasDub) ||
+        (isMultiLangOverride && streamResult.audio !== targetAudioCode)
+    );
 
     return NextResponse.json(
       {
