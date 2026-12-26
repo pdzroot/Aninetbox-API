@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getVidlyMovieSources, getVidlyTvSources, cleanAudioParam, VidlyKatanaSource, fetchVidlyManifestText } from "@/lib/vidly";
 import { getTmdbMovie, getTmdbTv } from "@/lib/tmdb";
-import { buildDownloadPlan, streamDownload } from "@/lib/episode-download";
+import { buildDownloadPlan, inspectDownloadOptions, streamDownload } from "@/lib/episode-download";
 
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +13,7 @@ export const DOWNLOAD_CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "*",
-  "Access-Control-Expose-Headers": "Content-Disposition, X-Episode-Duration, X-Episode-Resolution",
+  "Access-Control-Expose-Headers": "Content-Disposition, X-Episode-Duration, X-Episode-Resolution, X-Episode-Audio",
 };
 
 function orderMediaCandidates(
@@ -392,13 +392,119 @@ export async function handleTvPlay(
   }
 }
 
+function resolveAbsolutePlaylistUrl(request: NextRequest, playlistUrl: string): string {
+  if (playlistUrl.startsWith("http://") || playlistUrl.startsWith("https://")) {
+    return playlistUrl;
+  }
+  const reqUrl = new URL(request.url);
+  return new URL(playlistUrl, reqUrl.origin).href;
+}
+
+function buildM3u8Request(request: NextRequest): NextRequest {
+  const url = new URL(request.url);
+  url.searchParams.set("format", "m3u8");
+  return new NextRequest(url.toString(), { headers: request.headers, method: "GET", signal: request.signal });
+}
+
+export async function handleMovieDownloadInfo(
+  request: NextRequest,
+  tmdbId: number,
+  audio: string
+) {
+  const playRes = await handleMoviePlay(buildM3u8Request(request), tmdbId, audio);
+  let playlistUrl: string | null = null;
+  if (playRes.status === 302) {
+    playlistUrl = playRes.headers.get("location");
+  } else {
+    try {
+      const data = await playRes.json();
+      playlistUrl = data.videoUrl || data.m3u8;
+    } catch {}
+  }
+
+  if (!playlistUrl) {
+    return NextResponse.json(
+      { success: false, code: "CONTENT_UNAVAILABLE", error: "Movie stream source not available" },
+      { status: 404, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  }
+
+  const absolutePlaylistUrl = resolveAbsolutePlaylistUrl(request, playlistUrl);
+  try {
+    const [info, tmdbData] = await Promise.all([
+      inspectDownloadOptions(absolutePlaylistUrl, request.signal),
+      getTmdbMovie(tmdbId).catch(() => null),
+    ]);
+    return NextResponse.json(
+      {
+        success: true,
+        title: tmdbData?.title || `Movie ${tmdbId}`,
+        ...info,
+      },
+      { status: 200, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, code: "PLAYLIST_ERROR", error: err?.message || "Failed to inspect movie stream playlist" },
+      { status: 502, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  }
+}
+
+export async function handleTvDownloadInfo(
+  request: NextRequest,
+  tmdbId: number,
+  season: number,
+  episode: number,
+  audio: string
+) {
+  const playRes = await handleTvPlay(buildM3u8Request(request), tmdbId, season, episode, audio);
+  let playlistUrl: string | null = null;
+  if (playRes.status === 302) {
+    playlistUrl = playRes.headers.get("location");
+  } else {
+    try {
+      const data = await playRes.json();
+      playlistUrl = data.videoUrl || data.m3u8;
+    } catch {}
+  }
+
+  if (!playlistUrl) {
+    return NextResponse.json(
+      { success: false, code: "CONTENT_UNAVAILABLE", error: "TV stream source not available" },
+      { status: 404, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  }
+
+  const absolutePlaylistUrl = resolveAbsolutePlaylistUrl(request, playlistUrl);
+  try {
+    const [info, tmdbData] = await Promise.all([
+      inspectDownloadOptions(absolutePlaylistUrl, request.signal),
+      getTmdbTv(tmdbId).catch(() => null),
+    ]);
+    return NextResponse.json(
+      {
+        success: true,
+        title: `${tmdbData?.name || `TV Show ${tmdbId}`} S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`,
+        ...info,
+      },
+      { status: 200, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, code: "PLAYLIST_ERROR", error: err?.message || "Failed to inspect TV stream playlist" },
+      { status: 502, headers: DOWNLOAD_CORS_HEADERS }
+    );
+  }
+}
+
 export async function handleMovieDownload(
   request: NextRequest,
   tmdbId: number,
   audio: string,
   quality = 0
 ) {
-  const playRes = await handleMoviePlay(request, tmdbId, audio);
+  const playRes = await handleMoviePlay(buildM3u8Request(request), tmdbId, audio);
   let playlistUrl: string | null = null;
 
   if (playRes.status === 302) {
@@ -414,9 +520,7 @@ export async function handleMovieDownload(
     return NextResponse.json({ success: false, error: "Movie stream source not available" }, { status: 404, headers: DOWNLOAD_CORS_HEADERS });
   }
 
-  const host = request.headers.get("host") || "localhost:3000";
-  const protocol = request.headers.get("x-forwarded-proto") || "http";
-  const absolutePlaylistUrl = playlistUrl.startsWith("http") ? playlistUrl : `${protocol}://${host}${playlistUrl}`;
+  const absolutePlaylistUrl = resolveAbsolutePlaylistUrl(request, playlistUrl);
 
   let plan;
   try {
@@ -444,7 +548,8 @@ export async function handleMovieDownload(
 
   const tmdbData = await getTmdbMovie(tmdbId).catch(() => null);
   const title = tmdbData?.title || `Movie ${tmdbId}`;
-  const filename = buildFilename(title, audio, result.container);
+  const audioLabel = plan.selectedAudio?.name || audio;
+  const filename = buildFilename(title, audioLabel, result.container);
 
   return new NextResponse(result.stream, {
     status: 200,
@@ -455,6 +560,7 @@ export async function handleMovieDownload(
       "Cache-Control": "no-store",
       "X-Episode-Duration": String(Math.round(plan.video.duration)),
       "X-Episode-Resolution": plan.height ? `${plan.height}p` : "unknown",
+      "X-Episode-Audio": audioLabel,
     },
   });
 }
@@ -467,7 +573,7 @@ export async function handleTvDownload(
   audio: string,
   quality = 0
 ) {
-  const playRes = await handleTvPlay(request, tmdbId, season, episode, audio);
+  const playRes = await handleTvPlay(buildM3u8Request(request), tmdbId, season, episode, audio);
   let playlistUrl: string | null = null;
 
   if (playRes.status === 302) {
@@ -483,9 +589,7 @@ export async function handleTvDownload(
     return NextResponse.json({ success: false, error: "TV stream source not available" }, { status: 404, headers: DOWNLOAD_CORS_HEADERS });
   }
 
-  const host = request.headers.get("host") || "localhost:3000";
-  const protocol = request.headers.get("x-forwarded-proto") || "http";
-  const absolutePlaylistUrl = playlistUrl.startsWith("http") ? playlistUrl : `${protocol}://${host}${playlistUrl}`;
+  const absolutePlaylistUrl = resolveAbsolutePlaylistUrl(request, playlistUrl);
 
   let plan;
   try {
@@ -513,7 +617,8 @@ export async function handleTvDownload(
 
   const tmdbData = await getTmdbTv(tmdbId).catch(() => null);
   const title = tmdbData?.name || `TV Show ${tmdbId}`;
-  const filename = buildFilename(title, audio, result.container, season, episode);
+  const audioLabel = plan.selectedAudio?.name || audio;
+  const filename = buildFilename(title, audioLabel, result.container, season, episode);
 
   return new NextResponse(result.stream, {
     status: 200,
@@ -524,6 +629,7 @@ export async function handleTvDownload(
       "Cache-Control": "no-store",
       "X-Episode-Duration": String(Math.round(plan.video.duration)),
       "X-Episode-Resolution": plan.height ? `${plan.height}p` : "unknown",
+      "X-Episode-Audio": audioLabel,
     },
   });
 }

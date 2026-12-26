@@ -58,6 +58,35 @@ export interface DownloadPlan {
   video: MediaPlaylist;
   audio: MediaPlaylist | null;
   height: number;
+  selectedAudio?: {
+    code: string;
+    name: string;
+    language: string;
+  } | null;
+}
+
+export interface DownloadQualityOption {
+  height: number;
+  label: string;
+  bandwidth: number;
+  estimatedBytes: number;
+  estimatedMb: string;
+}
+
+export interface DownloadAudioOption {
+  code: string;
+  name: string;
+  language: string;
+  groupId: string;
+  isDefault: boolean;
+}
+
+export interface DownloadInfo {
+  duration: number;
+  qualities: DownloadQualityOption[];
+  audios: DownloadAudioOption[];
+  hasSeparateAudio: boolean;
+  ffmpegAvailable: boolean;
 }
 
 function parseAttributes(line: string): Record<string, string> {
@@ -170,15 +199,132 @@ function pickAudio(audios: HlsAudioRendition[], groupId: string | null, audio: s
   const pool = audios.filter((a) => !groupId || a.groupId === groupId);
   if (pool.length === 0) return null;
   const target = cleanAudioParam(audio);
-  const wanted = pool.find((a) => {
+  const rawLower = (audio || "").trim().toLowerCase().replace(/^["']|["']$/g, "");
+
+  // 1. Exact normalized language code match
+  let wanted = pool.find((a) => {
     const norm = normalizeLanguage(a.language, a.name);
-    return (
-      norm.code === target.code ||
-      (target.code === "en" && (/english/i.test(a.name) || a.language.startsWith("en"))) ||
-      (target.code === "ja" && (/native|japanese/i.test(a.name) || a.language.startsWith("ja") || a.language === "jpn"))
-    );
+    return norm.code === target.code;
   });
+
+  // 2. Direct language/name match for common aliases (sub/dub/hin/tam/tel/etc.)
+  if (!wanted) {
+    wanted = pool.find((a) => {
+      const lang = a.language.toLowerCase();
+      const name = a.name.toLowerCase();
+      if (rawLower && (lang === rawLower || name === rawLower || name.includes(rawLower))) return true;
+      if (target.code === "en" && (/english|\beng\b|\bdub\b/i.test(name) || lang.startsWith("en"))) return true;
+      if (target.code === "ja" && (/native|japanese|\bjpn\b|\bsub\b/i.test(name) || lang.startsWith("ja") || lang === "jpn")) return true;
+      return false;
+    });
+  }
+
   return wanted || pool.find((a) => a.isDefault) || pool[0];
+}
+
+function formatMb(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "Unknown size";
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+  return `${mb.toFixed(1)} MB`;
+}
+
+/**
+ * Inspects a master (or media) HLS playlist to list real available video qualities
+ * with estimated MB sizes (from real duration * bandwidth) and all audio/dub languages.
+ */
+export async function inspectDownloadOptions(
+  playlistUrl: string,
+  signal?: AbortSignal
+): Promise<DownloadInfo> {
+  const master = await fetchText(playlistUrl, signal);
+  if (!master.text.startsWith("#EXTM3U")) {
+    throw new Error("Upstream did not return an HLS playlist");
+  }
+
+  const { variants, audios } = parseMaster(master.text, master.finalUrl);
+  const ffmpegOk = hasFfmpeg();
+
+  // Deduplicate audio languages across groups
+  const audioMap = new Map<string, DownloadAudioOption>();
+  for (const a of audios) {
+    const norm = normalizeLanguage(a.language, a.name);
+    const key = norm.code || a.language || a.name.toLowerCase();
+    if (!audioMap.has(key)) {
+      audioMap.set(key, {
+        code: norm.code || a.language || "und",
+        name: norm.name || a.name || a.language || "Unknown",
+        language: a.language || norm.code || "",
+        groupId: a.groupId,
+        isDefault: a.isDefault,
+      });
+    }
+  }
+  const audioOptions = Array.from(audioMap.values());
+
+  if (variants.length === 0) {
+    const media = parseMedia(master.text, master.finalUrl);
+    return {
+      duration: Math.round(media.duration),
+      qualities: [
+        {
+          height: 0,
+          label: "Best available",
+          bandwidth: 0,
+          estimatedBytes: 0,
+          estimatedMb: "Size varies",
+        },
+      ],
+      audios: audioOptions,
+      hasSeparateAudio: false,
+      ffmpegAvailable: ffmpegOk,
+    };
+  }
+
+  const sorted = [...variants].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
+  // Fetch the smallest variant media playlist to get the real duration quickly
+  const probeVariant = sorted[sorted.length - 1];
+  let duration = 0;
+  try {
+    const mediaRes = await fetchText(probeVariant.url, signal);
+    const media = parseMedia(mediaRes.text, mediaRes.finalUrl);
+    duration = media.duration;
+  } catch {
+    duration = 0;
+  }
+
+  // Deduplicate by height keeping the highest bandwidth for each resolution
+  const qualityMap = new Map<number, HlsVariant>();
+  for (const v of sorted) {
+    const h = v.height || 0;
+    const prev = qualityMap.get(h);
+    if (!prev || v.bandwidth > prev.bandwidth) {
+      qualityMap.set(h, v);
+    }
+  }
+
+  const hasSeparateAudio = audios.length > 0;
+  const qualities: DownloadQualityOption[] = Array.from(qualityMap.values())
+    .sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth)
+    .map((v) => {
+      // HLS BANDWIDTH is in bits/sec; convert to bytes using real duration
+      const estimatedBytes = duration > 0 && v.bandwidth > 0 ? Math.round((v.bandwidth * duration) / 8) : 0;
+      return {
+        height: v.height,
+        label: v.height > 0 ? `${v.height}p` : "Auto",
+        bandwidth: v.bandwidth,
+        estimatedBytes,
+        estimatedMb: formatMb(estimatedBytes),
+      };
+    });
+
+  return {
+    duration: Math.round(duration),
+    qualities,
+    audios: audioOptions,
+    hasSeparateAudio,
+    ffmpegAvailable: ffmpegOk,
+  };
 }
 
 /**
@@ -196,7 +342,7 @@ export async function buildDownloadPlan(
 
   const { variants, audios } = parseMaster(master.text, master.finalUrl);
   if (variants.length === 0) {
-    return { video: parseMedia(master.text, master.finalUrl), audio: null, height: 0 };
+    return { video: parseMedia(master.text, master.finalUrl), audio: null, height: 0, selectedAudio: null };
   }
 
   const sorted = [...variants].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
@@ -208,10 +354,22 @@ export async function buildDownloadPlan(
     rendition ? fetchText(rendition.url, signal) : Promise.resolve(null),
   ]);
 
+  const selectedAudio = rendition
+    ? (() => {
+        const norm = normalizeLanguage(rendition.language, rendition.name);
+        return {
+          code: norm.code || rendition.language || "und",
+          name: norm.name || rendition.name || rendition.language || "Default",
+          language: rendition.language || norm.code || "",
+        };
+      })()
+    : null;
+
   return {
     video: parseMedia(videoText.text, videoText.finalUrl),
     audio: audioText ? parseMedia(audioText.text, audioText.finalUrl) : null,
     height: variant.height,
+    selectedAudio,
   };
 }
 

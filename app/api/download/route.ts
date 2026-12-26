@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GET as playGET } from "@/app/api/play/route";
 import { resolveFromAniListId, resolveFromMalId } from "@/lib/anime-resolver";
-import { buildDownloadPlan, streamDownload } from "@/lib/episode-download";
-import { handleMovieDownload, handleTvDownload } from "@/lib/media-service";
+import { buildDownloadPlan, inspectDownloadOptions, streamDownload } from "@/lib/episode-download";
+import { handleMovieDownload, handleMovieDownloadInfo, handleTvDownload, handleTvDownloadInfo } from "@/lib/media-service";
 import { cleanAudioParam } from "@/lib/vidly";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "*",
-  "Access-Control-Expose-Headers": "Content-Disposition, X-Episode-Duration, X-Episode-Resolution",
+  "Access-Control-Expose-Headers": "Content-Disposition, X-Episode-Duration, X-Episode-Resolution, X-Episode-Audio",
 };
 
 export async function OPTIONS() {
@@ -46,6 +46,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const tmdbIdRaw = searchParams.get("tmdb_id") || searchParams.get("tmdbId");
   const mediaType = searchParams.get("type");
+  const infoOnly = searchParams.get("info") === "1" || searchParams.get("info") === "true";
 
   if (tmdbIdRaw) {
     const tmdbId = parseInt(tmdbIdRaw, 10);
@@ -53,12 +54,16 @@ export async function GET(request: NextRequest) {
     const quality = parseInt(searchParams.get("quality") || "0", 10) || 0;
 
     if (mediaType === "movie" || (!searchParams.has("season") && !searchParams.has("episode") && !searchParams.has("ep"))) {
-      return handleMovieDownload(request, tmdbId, audio, quality);
+      return infoOnly
+        ? handleMovieDownloadInfo(request, tmdbId, audio)
+        : handleMovieDownload(request, tmdbId, audio, quality);
     }
     if (mediaType === "tv" || searchParams.has("season") || searchParams.has("episode") || searchParams.has("ep")) {
       const season = parseInt(searchParams.get("season") || searchParams.get("s") || "1", 10) || 1;
       const episode = parseInt(searchParams.get("episode") || searchParams.get("ep") || "1", 10) || 1;
-      return handleTvDownload(request, tmdbId, season, episode, audio, quality);
+      return infoOnly
+        ? handleTvDownloadInfo(request, tmdbId, season, episode, audio)
+        : handleTvDownload(request, tmdbId, season, episode, audio, quality);
     }
   }
 
@@ -97,6 +102,22 @@ export async function GET(request: NextRequest) {
     return errorResponse(404, "CONTENT_UNAVAILABLE", "Stream source not available on any server");
   }
 
+  if (infoOnly) {
+    try {
+      const info = await inspectDownloadOptions(playlistUrl, request.signal);
+      return NextResponse.json(
+        {
+          success: true,
+          title: title || `Anime ${anilistId || malId || q}`,
+          ...info,
+        },
+        { status: 200, headers: CORS_HEADERS }
+      );
+    } catch (err: any) {
+      return errorResponse(502, "PLAYLIST_ERROR", err?.message || "Failed to inspect stream playlist");
+    }
+  }
+
   let plan;
   try {
     plan = await buildDownloadPlan(playlistUrl, targetLangCode, quality, request.signal);
@@ -121,7 +142,8 @@ export async function GET(request: NextRequest) {
     return errorResponse(500, "DOWNLOAD_ERROR", err?.message || "Failed to start download");
   }
 
-  const filename = buildFilename(title, episode, audio, result.container);
+  const audioLabel = plan.selectedAudio?.name || audio;
+  const filename = buildFilename(title, episode, audioLabel, result.container);
   return new NextResponse(result.stream, {
     status: 200,
     headers: {
@@ -131,6 +153,7 @@ export async function GET(request: NextRequest) {
       "Cache-Control": "no-store",
       "X-Episode-Duration": String(Math.round(plan.video.duration)),
       "X-Episode-Resolution": plan.height ? `${plan.height}p` : "unknown",
+      "X-Episode-Audio": audioLabel,
     },
   });
 }

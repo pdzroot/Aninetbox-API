@@ -11,6 +11,7 @@ import { MediaSearch } from "@/components/media-search";
 import { SeasonSelect } from "@/components/season-select";
 import { useAnimeSeasons } from "@/components/use-anime-seasons";
 import { seasonLabel } from "@/lib/anime-seasons";
+import { DownloadModal } from "@/components/download-modal";
 
 function FlagIcon({ countryCode, className }: { countryCode?: string; className?: string }) {
   const code = (countryCode || "GB").toUpperCase();
@@ -485,6 +486,7 @@ export default function HomePage() {
   const [media, setMedia] = useState<MediaInfo | null>(null);
   const [downloadStarting, setDownloadStarting] = useState(false);
   const [downloadHint, setDownloadHint] = useState(false);
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [activeDocTab, setActiveDocTab] = useState<DocTab>("endpoints");
   const [origin, setOrigin] = useState("https://aninetboxapi.up.railway.app");
@@ -814,9 +816,8 @@ export default function HomePage() {
   const maxEp = media?.episodes || 9999;
 
   const startDownload = () => {
-    setDownloadStarting(true);
+    setDownloadModalOpen(true);
     setDownloadHint(true);
-    setTimeout(() => setDownloadStarting(false), 6000);
   };
 
   return (
@@ -1275,16 +1276,22 @@ export default function HomePage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Segmented size="sm" value={quality} options={QUALITY_OPTIONS} onChange={setQuality} layoutId="seg-quality" />
-                <a
-                  href={downloadPath}
-                  download
+                <button
+                  type="button"
                   onClick={startDownload}
                   className="btn-solid h-9 px-4 rounded-full text-[13px] font-semibold flex items-center gap-2 shrink-0 active:scale-95"
                 >
                   {downloadStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   Download MP4
-                </a>
+                </button>
               </div>
+              <DownloadModal
+                open={downloadModalOpen}
+                onClose={() => setDownloadModalOpen(false)}
+                baseDownloadUrl={downloadPath}
+                initialAudio={mediaKind === "anime" ? animeAudio : mediaKind === "movie" ? movieAudio : tvAudio}
+                initialQuality={quality}
+              />
             </div>
 
             {/* Sub-bar for M3U8 and Play API URLs */}
