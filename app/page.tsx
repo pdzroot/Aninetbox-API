@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import * as CountryFlags from "country-flag-icons/react/3x2";
 import { cleanAudioParam, normalizeLanguage } from "@/lib/vidly-lang";
+import { AnimeSearch } from "@/components/anime-search";
 
 function FlagIcon({ countryCode, className }: { countryCode?: string; className?: string }) {
   const code = (countryCode || "GB").toUpperCase();
@@ -931,6 +932,14 @@ export default function HomePage() {
                       layoutId="seg-db"
                     />
                   </div>
+
+                  <AnimeSearch
+                    database={embedType}
+                    onSelect={(id) => {
+                      setAnimeId(id);
+                      setEpisode(1);
+                    }}
+                  />
 
                   <label className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">Anime ID</span>
