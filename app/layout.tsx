@@ -73,12 +73,12 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og-image.png",
-        width: 512,
-        height: 512,
+        width: 1200,
+        height: 630,
         alt: "aninetbox — Anime Streaming & Embed Player",
       },
       {
-        url: "/icons/aniflow-512.png",
+        url: "/icons/icon-512.png",
         width: 512,
         height: 512,
         alt: "aninetbox Logo",
@@ -138,7 +138,7 @@ const jsonLd = {
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
-          url: `${siteUrl}/icons/aniflow-512.png`,
+          url: `${siteUrl}/icons/icon-512.png`,
         },
       },
     },
