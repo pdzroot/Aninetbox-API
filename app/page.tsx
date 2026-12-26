@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import * as CountryFlags from "country-flag-icons/react/3x2";
 import { cleanAudioParam, normalizeLanguage } from "@/lib/vidly-lang";
-import { AnimeSearch } from "@/components/anime-search";
+import { MediaSearch } from "@/components/media-search";
 
 function FlagIcon({ countryCode, className }: { countryCode?: string; className?: string }) {
   const code = (countryCode || "GB").toUpperCase();
@@ -933,7 +933,9 @@ export default function HomePage() {
                     />
                   </div>
 
-                  <AnimeSearch
+                  <MediaSearch
+                    key="anime"
+                    kind="anime"
                     database={embedType}
                     onSelect={(id) => {
                       setAnimeId(id);
@@ -999,6 +1001,8 @@ export default function HomePage() {
               {/* MOVIE CONTROLS */}
               {mediaKind === "movie" && (
                 <>
+                  <MediaSearch key="movie" kind="movie" onSelect={setMovieId} />
+
                   <label className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">TMDB ID</span>
                     <div className="flex items-center gap-1.5">
@@ -1049,6 +1053,16 @@ export default function HomePage() {
               {/* TV SHOW CONTROLS */}
               {mediaKind === "tv" && (
                 <>
+                  <MediaSearch
+                    key="tv"
+                    kind="tv"
+                    onSelect={(id) => {
+                      setTvId(id);
+                      setTvSeason(1);
+                      setTvEpisode(1);
+                    }}
+                  />
+
                   <label className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">TMDB ID</span>
                     <input

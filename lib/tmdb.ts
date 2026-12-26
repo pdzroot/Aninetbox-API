@@ -120,12 +120,8 @@ export async function getTmdbTv(tmdbId: number): Promise<TmdbTv | null> {
 }
 
 export async function searchTmdb(query: string, type: "movie" | "tv" | "multi" = "multi"): Promise<any[]> {
-  try {
-    const res = await axios.get(`${TMDB_BASE_URL}/search/${type}?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}`, {
-      timeout: 5000,
-    });
-    return res.data?.results || [];
-  } catch {
-    return [];
-  }
+  const res = await axios.get(`${TMDB_BASE_URL}/search/${type}?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}`, {
+    timeout: 5000,
+  });
+  return res.data?.results || [];
 }
