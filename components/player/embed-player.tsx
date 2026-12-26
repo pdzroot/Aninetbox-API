@@ -38,6 +38,7 @@ import { SubtitleSettingsDialog, SubtitleStyles } from "./subtitle-settings-dial
 import { attachAvSyncGuard } from "./player-core/av-sync-guard";
 import { collectScopedSubtitles } from "./player-core/subtitle-scope";
 import { adaptSkipTimes } from "@/lib/skip-times-adapter";
+import { getAnimeSeasons, type AnimeSeason } from "@/lib/anime-seasons";
 import { Anime4KCanvas } from "./anime4k/anime4k-canvas";
 import { RenderFrameResult } from "./anime4k/webgl2-renderer";
 import {
@@ -398,6 +399,8 @@ export function resolveSourceProviderName(src: VideoSourceData): string {
   return "Flow";
 }
 
+const seasonLabel = (s: AnimeSeason) => `Season ${s.season}${s.part ? ` · Part ${s.part}` : ""}`;
+
 export interface EmbedPlayerProps {
   mediaType?: "anime" | "movie" | "tv";
   anilistId?: number | null;
@@ -590,6 +593,7 @@ export function EmbedPlayer({
     | "speed"
     | "boost"
     | "autoskip"
+    | "seasons"
   >("main");
   const [menuHeight, setMenuHeight] = useState<number | undefined>(undefined);
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | undefined>(undefined);
@@ -2378,6 +2382,47 @@ export function EmbedPlayer({
     return () => ro.disconnect();
   }, [settingsSubMenu, showSettingsMenu]);
 
+  // Seasons of this anime. The menu entry stays hidden unless there is more than one.
+  const [seasons, setSeasons] = useState<AnimeSeason[]>([]);
+  const [currentSeasonId, setCurrentSeasonId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSeasons([]);
+    setCurrentSeasonId(null);
+    if (!isAnimeContent || (!anilistId && !malId)) return;
+    const ctrl = new AbortController();
+    getAnimeSeasons({ anilistId, malId }, ctrl.signal)
+      .then((data) => {
+        if (ctrl.signal.aborted) return;
+        setSeasons(data.seasons);
+        setCurrentSeasonId(data.currentId);
+      })
+      // No season list just means no Season entry; playback is unaffected
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [isAnimeContent, anilistId, malId]);
+
+  const currentSeason = seasons.find((s) => s.anilistId === currentSeasonId);
+
+  const switchSeason = (target: AnimeSeason) => {
+    if (target.anilistId === currentSeasonId) return;
+    const audio =
+      selectedType === "sub" || activeAudioTrack === "ja"
+        ? "japanese"
+        : !activeAudioTrack || activeAudioTrack === "en"
+        ? "english"
+        : activeAudioTrack;
+    const params = new URLSearchParams(window.location.search);
+    ["anilistId", "malId", "tmdb_id", "tmdbId", "episode", "audio", "server", "startAt", "progress"].forEach((k) =>
+      params.delete(k)
+    );
+    const query = params.toString();
+    postToParent("PLAYER_EVENT", { type: "season_change", anilistId: target.anilistId, season: target.season, episode: 1 });
+    window.location.assign(
+      `/embed/ani/${target.anilistId}/1/${encodeURIComponent(audio)}${query ? `?${query}` : ""}`
+    );
+  };
+
   // Reset settings submenu to 'main' whenever settings menu is closed
   useEffect(() => {
     if (!showSettingsMenu || (!isAnimeContent && settingsSubMenu === "upscale")) {
@@ -3951,6 +3996,26 @@ export function EmbedPlayer({
                   </div>
                 </button>
 
+                {/* Season (only for anime with more than one) */}
+                {seasons.length > 1 && currentSeason && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSubMenu("seasons")}
+                    className="w-full flex items-center justify-between p-1.5 rounded-xl hover:bg-white/[0.08] active:bg-white/[0.12] transition-colors group cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-6 h-6 rounded-lg bg-white/[0.08] flex items-center justify-center text-zinc-300 group-hover:text-white transition-colors text-[9px] font-bold font-mono">
+                        S{currentSeason.season}
+                      </div>
+                      <span className="text-[11px] font-semibold text-white">Season</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] text-zinc-400 group-hover:text-zinc-200">
+                      <span className="font-medium">{seasonLabel(currentSeason)}</span>
+                      <ChevronRight className="w-3 h-3 text-zinc-400" />
+                    </div>
+                  </button>
+                )}
+
                 {/* 4. Preferences (Speed, Volume Boost, Auto Skip) */}
                 <button
                   type="button"
@@ -3970,6 +4035,46 @@ export function EmbedPlayer({
                     <ChevronRight className="w-3 h-3 text-zinc-400" />
                   </div>
                 </button>
+              </div>
+            )}
+
+            {/* Sub-menu: Season */}
+            {settingsSubMenu === "seasons" && (
+              <div className="animate-in fade-in duration-200">
+                <div className="flex items-center gap-2 pb-2 border-b border-white/10 mb-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSubMenu("main")}
+                    aria-label="Back"
+                    className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-[11px] font-semibold">Season</span>
+                </div>
+                <div className="space-y-0.5">
+                  {seasons.map((s) => (
+                    <button
+                      key={s.anilistId}
+                      type="button"
+                      onClick={() => switchSeason(s)}
+                      aria-current={s.anilistId === currentSeasonId}
+                      className={cn(
+                        "w-full flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-white/[0.08] active:bg-white/[0.12] transition-colors cursor-pointer text-left",
+                        s.anilistId === currentSeasonId && "bg-white/[0.1]"
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-[11px] font-semibold text-white">{seasonLabel(s)}</span>
+                        <span className="block truncate text-[10px] text-zinc-400">
+                          {s.title}
+                          {s.year ? ` · ${s.year}` : ""}
+                        </span>
+                      </span>
+                      {s.anilistId === currentSeasonId && <Check className="w-3 h-3 shrink-0" />}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
