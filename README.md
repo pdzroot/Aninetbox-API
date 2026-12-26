@@ -2,7 +2,7 @@
   <img src="public/favicon.svg" alt="aninetbox logo" width="100" height="100" />
 </p>
 
-<h1 align="center">AniFlow API</h1>
+<h1 align="center">aninetbox (AniFlow API)</h1>
 
 <p align="center">
   Self-hostable streaming embed API, HLS proxy, downloader, and liquid-glass player for Anime, Movies, and TV Shows. Pass an AniList, MyAnimeList, or TMDB ID and get a playable stream.
@@ -17,18 +17,24 @@
 </p>
 
 <p align="center">
-  <strong>Live Preview:</strong> <a href="https://api.aniflow.cc/">https://api.aniflow.cc/</a>
+  <strong>Live on Railway:</strong> <a href="https://aninetboxapi.up.railway.app/">https://aninetboxapi.up.railway.app/</a>
 </p>
 
 > [!NOTE]
-> You can try the live preview at [https://api.aniflow.cc/](https://api.aniflow.cc/), **but self-hosting your own instance is strongly recommended for better streaming performance, lower latency, full server availability, and dedicated proxy bandwidth.**
+> You can try the live app at [https://aninetboxapi.up.railway.app/](https://aninetboxapi.up.railway.app/), **but self-hosting your own instance is strongly recommended for better streaming performance, lower latency, full server availability, and dedicated proxy bandwidth.**
 
 > [!WARNING]
-> **Cloudflare & Hosted Proxy Limitations:** On cloud/datacenter deployments (including the hosted preview at `https://api.aniflow.cc/`), Cloudflare frequently blocks or rate-limits datacenter IPs on upstream `/api/sources` and CDN proxy endpoints. Because of this, **some servers (`Prism`, `Flux`, `Nimbus`, `Comet`, `Citadel`, and `Katana Multi`) and the extra dubbed audio languages they provide may appear and work on `localhost`/residential IPs while being unavailable on hosted production instances** unless you route upstream requests through a residential proxy (`OUTBOUND_PROXY_URL` / `PROXY_URL`), `SCRAPER_API_KEY`, or `FLARESOLVERR_URL`.
+> **Cloudflare & Hosted Proxy Limitations:** On cloud/datacenter deployments (including the hosted app at `https://aninetboxapi.up.railway.app/`), Cloudflare frequently blocks or rate-limits datacenter IPs on upstream `/api/sources` and CDN proxy endpoints. Because of this, **some servers (`Prism`, `Flux`, `Nimbus`, `Comet`, `Citadel`, and `Katana Multi`) and the extra dubbed audio languages they provide may appear and work on `localhost`/residential IPs while being unavailable on hosted production instances** unless you route upstream requests through a residential proxy (`OUTBOUND_PROXY_URL` / `PROXY_URL`), `SCRAPER_API_KEY`, or `FLARESOLVERR_URL`.
 
 ---
 
 ## What's New
+
+### Latest
+- **Season selection:** Anime and TV shows have a **Season** dropdown, at the top right of the player (anime) and on the home page (anime and TV). Anime seasons are also listed under **Settings → Season**. The list fills in automatically from AniList (anime) or TMDB (TV).
+- **All anime dubs:** The player and playground show every dub an episode actually has, such as Hindi, Tamil and Telugu. If the requested dub is missing, playback falls back to English or Japanese and the viewer is told.
+- **Search by name:** Find anime, movies and TV shows by title on the home page instead of looking up IDs. Anime results show posters.
+- **New name and logo:** The visible branding is now **aninetbox**.
 
 ### Added
 - **Movies & TV Shows Support (TMDB):** Full embed, JSON Play API, direct `.m3u8`/`.meu8` streaming, and `.mp4` downloads powered by TMDB metadata (`lib/tmdb.ts`) and Vidly media providers (`Edge`, `Prism`, `Flux`, `Nimbus`, `Comet`, `Citadel`) via `lib/media-service.ts`.
@@ -98,15 +104,38 @@ Some upstream anime hosts silently serve Japanese audio when an English dub is m
 - Clicking any language in the player switches the active HLS `audioTrack` immediately if present on the current server, or seamlessly switches to the best server offering that language.
 
 > [!WARNING]
-> **Why Some Servers & Audio Tracks Work on `localhost` but Not on Production (`api.aniflow.cc`):**
+> **Why Some Servers & Audio Tracks Work on `localhost` but Not on Production (`aninetboxapi.up.railway.app`):**
 > - Upstream Vidly `/api/sources` endpoints (`Prism`, `Flux`, `Nimbus`, `Comet`, `Citadel`, and `Katana Multi`) are protected by Cloudflare, which aggressively challenges or blocks shared cloud/datacenter IP ranges (such as Koyeb, AWS, GCP, OVH, etc.).
 > - Primary SSR-embedded routes (**Edge** for Movies/TV and **Katana Sub/Dub** for Anime) normally remain available on hosted deployments, while secondary multi-audio mirrors (**Prism**, **Citadel**, **Comet**, **Nimbus**, **Flux**, **Katana Multi**) — along with any audio dub tracks exclusive to those mirrors — may disappear or fail on cloud hosting without a residential IP or proxy bypass (`OUTBOUND_PROXY_URL` / `PROXY_URL`, `SCRAPER_API_KEY`, `FLARESOLVERR_URL`).
+
+---
+
+## Languages
+
+Audio and subtitle choices depend on what the source offers for each title and episode. A language appears only when a real track exists.
+
+The player recognises these languages:
+
+- **Indian:** Hindi, Tamil, Telugu, Malayalam, Kannada, Bengali, Urdu
+- **Asian and Middle Eastern:** Japanese, Chinese, Korean, Indonesian, Malay, Filipino, Thai, Vietnamese, Arabic, Persian, Hebrew, Turkish
+- **European:** English, Spanish, French, German, Italian, Portuguese, Russian, Polish, Dutch, Swedish, Norwegian, Danish, Finnish, Greek, Czech, Slovak, Hungarian, Romanian, Ukrainian, Bulgarian, Croatian, Serbian, Slovenian, Catalan, Lithuanian, Latvian, Estonian
+
+Pick one in the player under **Settings → Audio & Subtitles**, or set it in the URL:
+
+```text
+https://aninetboxapi.up.railway.app/embed/anime/ani/16498/1/audio="hindi"
+```
+
+### Seasons
+
+On AniList each anime season has its own ID. Choosing a season opens episode 1 of that season's ID. Movies, OVAs and one-episode specials are not listed, and the dropdown is hidden when there is only one season.
 
 ---
 
 ## Player Features
 
 - **Liquid glass design:** Minimalist dark controls with blurred glass panels and auto-hide during playback.
+- **Season dropdown:** Switch anime seasons from the top right of the player.
 - **Unified Audio & Subtitles menu:**
   - **Audio (Left column):** Displays only real country-flagged audio tracks available across the stream/sources. Clicking a track switches tracks live inside HLS or swaps to the server carrying that language.
   - **Subtitles (Right column):** Deduplicated single-track-per-language subtitles with country flags, synced across server changes.
@@ -412,6 +441,9 @@ aniflow-api/
 │   ├── layout.tsx
 │   └── page.tsx                     # Documentation & live interactive playground
 ├── components/
+│   ├── media-search.tsx             # Search by name on the home page
+│   ├── season-select.tsx            # Season dropdown
+│   ├── use-anime-seasons.ts         # Loads the season list for an anime
 │   ├── player/
 │   │   ├── embed-page-client.tsx    # Client embed query/audio/server resolver
 │   │   ├── embed-player.tsx         # Liquid glass HLS player & audio/server switcher
@@ -420,6 +452,7 @@ aniflow-api/
 │   └── ui/dialog.tsx
 ├── lib/
 │   ├── aniembed-extractor.ts        # Yuri and Zuri extraction
+│   ├── anime-seasons.ts             # Anime season list from AniList
 │   ├── anime-extract/               # Additional extractors & decryptors
 │   ├── anime-resolver.ts            # Unified anime resolution helpers
 │   ├── aniskip.ts                   # AniSkip API client
@@ -449,7 +482,7 @@ aniflow-api/
 ### Installation
 
 ```bash
-git clone https://github.com/realmichaelstetson/AniFlow-API.git
+git clone https://github.com/pdzroot/AniFlow-API.git
 cd AniFlow-API
 npm install
 ```
