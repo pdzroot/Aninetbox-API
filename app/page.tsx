@@ -8,6 +8,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import * as CountryFlags from "country-flag-icons/react/3x2";
 import { cleanAudioParam, normalizeLanguage } from "@/lib/vidly-lang";
 import { MediaSearch } from "@/components/media-search";
+import { SeasonSelect } from "@/components/season-select";
+import { useAnimeSeasons } from "@/components/use-anime-seasons";
+import { seasonLabel } from "@/lib/anime-seasons";
 
 function FlagIcon({ countryCode, className }: { countryCode?: string; className?: string }) {
   const code = (countryCode || "GB").toUpperCase();
@@ -476,6 +479,7 @@ export default function HomePage() {
   const [tvAudio, setTvAudio] = useState("english");
   const [tvServer, setTvServer] = useState("evion");
   const [tvSources, setTvSources] = useState<any[]>([]);
+  const [tvSeasonList, setTvSeasonList] = useState<{ id: string; seasons: any[] } | null>(null);
 
   const [quality, setQuality] = useState("0");
   const [media, setMedia] = useState<MediaInfo | null>(null);
@@ -567,6 +571,25 @@ export default function HomePage() {
   }, [animeId, embedType, episode, mediaKind]);
   const animeAudioOptions = animeDubs?.key === animeDubKey ? animeDubs.options : ANIME_AUDIO_OPTIONS;
 
+  const animeNumericId = mediaKind === "anime" ? parseInt(animeId, 10) || null : null;
+  const { seasons: animeSeasons, current: animeSeason } = useAnimeSeasons(
+    embedType === "ani" ? { anilistId: animeNumericId } : { malId: animeNumericId }
+  );
+  // MAL mode can only offer seasons that have a MyAnimeList ID
+  const animeSeasonOptions = animeSeasons
+    .filter((s) => embedType === "ani" || s.malId)
+    .map((s) => ({ value: s.anilistId, label: seasonLabel(s) }));
+
+  const handleAnimeSeasonChange = (anilistId: number) => {
+    const next = animeSeasons.find((s) => s.anilistId === anilistId);
+    if (!next) return;
+    setAnimeId(String(embedType === "ani" ? next.anilistId : next.malId));
+    setEpisode(1);
+  };
+
+  const tvSeasons = tvSeasonList?.id === tvId ? tvSeasonList.seasons : [];
+  const tvEpisodeMax: number = tvSeasons.find((s) => s.season_number === tvSeason)?.episode_count || 9999;
+
   // Fetch Movie details
   useEffect(() => {
     if (mediaKind !== "movie") return;
@@ -641,6 +664,7 @@ export default function HomePage() {
             };
             mediaCache.set(cacheKey, info);
             setMedia(info);
+            if (d.seasons?.length) setTvSeasonList({ id: tvId, seasons: d.seasons });
           }
         }
       } catch {}
@@ -987,6 +1011,18 @@ export default function HomePage() {
                     />
                   </label>
 
+                  {animeSeason && animeSeasonOptions.length > 0 && (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[13px] text-zinc-400">Season</span>
+                      <SeasonSelect
+                        value={animeSeason.anilistId}
+                        options={animeSeasonOptions}
+                        onChange={handleAnimeSeasonChange}
+                        className="w-[190px]"
+                      />
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">Episode</span>
                     <div className="glass-inset h-9 rounded-full flex items-center px-1">
@@ -1133,7 +1169,18 @@ export default function HomePage() {
 
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[13px] text-zinc-400">Season</span>
-                    <div className="glass-inset h-9 rounded-full flex items-center px-1">
+                    {tvSeasons.length > 0 ? (
+                      <SeasonSelect
+                        value={tvSeason}
+                        options={tvSeasons.map((n) => ({ value: n.season_number, label: `Season ${n.season_number}` }))}
+                        onChange={(n) => {
+                          setTvSeason(n);
+                          setTvEpisode(1);
+                        }}
+                        className="w-[150px]"
+                      />
+                    ) : (
+                      <div className="glass-inset h-9 rounded-full flex items-center px-1">
                       <button
                         type="button"
                         onClick={() => setTvSeason(Math.max(1, tvSeason - 1))}
@@ -1153,6 +1200,7 @@ export default function HomePage() {
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
@@ -1172,6 +1220,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={() => setTvEpisode(tvEpisode + 1)}
+                        disabled={tvEpisode >= tvEpisodeMax}
                         className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/10 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />

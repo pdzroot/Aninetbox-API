@@ -3,6 +3,7 @@
 
 export interface AnimeSeason {
   anilistId: number;
+  malId: number | null;
   title: string;
   season: number;
   /** Set when one season was released in several parts */
@@ -25,7 +26,7 @@ const SERIES_FORMATS = ["TV", "TV_SHORT", "ONA"];
 const FIELDS = `id idMal format episodes status title { english romaji } startDate { year month day }
   relations { edges { relationType node { id type } } }`;
 const MAX_ROUNDS = 15;
-const STORAGE_PREFIX = "anime_seasons:";
+const STORAGE_PREFIX = "anime_seasons:v2:";
 
 async function queryMedia(args: string, signal?: AbortSignal): Promise<Media[]> {
   const res = await fetch("https://graphql.anilist.co", {
@@ -57,6 +58,7 @@ function numberSeasons(chain: Media[]): AnimeSeason[] {
     if (part && previous.part === null) previous.part = 1;
     seasons.push({
       anilistId: m.id,
+      malId: m.idMal,
       title,
       season: previous ? previous.season + (part ? 0 : 1) : 1,
       part,
@@ -65,6 +67,8 @@ function numberSeasons(chain: Media[]): AnimeSeason[] {
   }
   return seasons;
 }
+
+export const seasonLabel = (s: AnimeSeason) => `Season ${s.season}${s.part ? ` · Part ${s.part}` : ""}`;
 
 export interface AnimeSeasonList {
   currentId: number | null;

@@ -38,7 +38,9 @@ import { SubtitleSettingsDialog, SubtitleStyles } from "./subtitle-settings-dial
 import { attachAvSyncGuard } from "./player-core/av-sync-guard";
 import { collectScopedSubtitles } from "./player-core/subtitle-scope";
 import { adaptSkipTimes } from "@/lib/skip-times-adapter";
-import { getAnimeSeasons, type AnimeSeason } from "@/lib/anime-seasons";
+import { seasonLabel, type AnimeSeason } from "@/lib/anime-seasons";
+import { useAnimeSeasons } from "@/components/use-anime-seasons";
+import { SeasonSelect } from "@/components/season-select";
 import { Anime4KCanvas } from "./anime4k/anime4k-canvas";
 import { RenderFrameResult } from "./anime4k/webgl2-renderer";
 import {
@@ -398,8 +400,6 @@ export function resolveSourceProviderName(src: VideoSourceData): string {
   // 5. Flow (default for all Re:ANIME / HD-1 / Flow streams)
   return "Flow";
 }
-
-const seasonLabel = (s: AnimeSeason) => `Season ${s.season}${s.part ? ` · Part ${s.part}` : ""}`;
 
 export interface EmbedPlayerProps {
   mediaType?: "anime" | "movie" | "tv";
@@ -2382,27 +2382,11 @@ export function EmbedPlayer({
     return () => ro.disconnect();
   }, [settingsSubMenu, showSettingsMenu]);
 
-  // Seasons of this anime. The menu entry stays hidden unless there is more than one.
-  const [seasons, setSeasons] = useState<AnimeSeason[]>([]);
-  const [currentSeasonId, setCurrentSeasonId] = useState<number | null>(null);
-
-  useEffect(() => {
-    setSeasons([]);
-    setCurrentSeasonId(null);
-    if (!isAnimeContent || (!anilistId && !malId)) return;
-    const ctrl = new AbortController();
-    getAnimeSeasons({ anilistId, malId }, ctrl.signal)
-      .then((data) => {
-        if (ctrl.signal.aborted) return;
-        setSeasons(data.seasons);
-        setCurrentSeasonId(data.currentId);
-      })
-      // No season list just means no Season entry; playback is unaffected
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, [isAnimeContent, anilistId, malId]);
-
-  const currentSeason = seasons.find((s) => s.anilistId === currentSeasonId);
+  // Seasons of this anime. The pickers stay hidden unless there is more than one.
+  const { seasons, current: currentSeason } = useAnimeSeasons(
+    isAnimeContent ? { anilistId, malId } : {}
+  );
+  const currentSeasonId = currentSeason?.anilistId ?? null;
 
   const switchSeason = (target: AnimeSeason) => {
     if (target.anilistId === currentSeasonId) return;
@@ -3459,7 +3443,7 @@ export function EmbedPlayer({
               } catch {}
             }
           }}
-          className="absolute top-10 sm:top-14 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-auto cursor-pointer"
+          className="absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-auto cursor-pointer"
         >
           <div className="rounded-full bg-zinc-950/80 hover:bg-zinc-900 border border-white/15 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_16px_40px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.22)] text-white text-xs px-3.5 py-1.5 flex items-center gap-2 font-medium select-none active:scale-95 transition-all group">
             <VolumeX className="w-3.5 h-3.5 text-amber-300 group-hover:scale-110 transition-transform animate-pulse" />
@@ -3468,9 +3452,29 @@ export function EmbedPlayer({
         </div>
       )}
 
+      {/* Season dropdown: shows and hides with the other controls */}
+      {seasons.length > 1 && currentSeason && (
+        <div
+          data-controls-bar="true"
+          className={cn(
+            "absolute top-3 right-3 sm:top-4 sm:right-4 z-40 transition-opacity duration-300",
+            showControls ? "opacity-100" : "opacity-0 pointer-events-none"
+          )}
+        >
+          <SeasonSelect
+            value={currentSeason.anilistId}
+            options={seasons.map((s) => ({ value: s.anilistId, label: seasonLabel(s) }))}
+            onChange={(id) => {
+              const target = seasons.find((s) => s.anilistId === id);
+              if (target) switchSeason(target);
+            }}
+          />
+        </div>
+      )}
+
       {/* Stream Notification Toast */}
       {activeStreamToast !== null && (
-        <div className="absolute top-10 sm:top-14 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-none max-w-[90%]">
+        <div className="absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-none max-w-[90%]">
           <div
             className={cn(
               "rounded-full bg-zinc-950/80 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_16px_40px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.22)] px-3.5 py-1.5 flex items-center gap-2 font-medium text-xs select-none border transition-all",
@@ -3493,7 +3497,7 @@ export function EmbedPlayer({
 
       {/* Auto-skip Notification Toast */}
       {autoSkipToast !== null && activeStreamToast === null && (
-        <div className="absolute top-10 sm:top-14 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-none max-w-[90%]">
+        <div className="absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-40 animate-in fade-in slide-in-from-top-2 duration-300 pointer-events-none max-w-[90%]">
           <div className="rounded-full bg-zinc-950/65 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_16px_40px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.22)] text-white text-xs px-3.5 py-1.5 flex items-center gap-2 font-medium select-none">
             <Sparkles className="w-3.5 h-3.5 text-amber-300 fill-amber-300/30" />
             <span className="truncate">{autoSkipToast}</span>
