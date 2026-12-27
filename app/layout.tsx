@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   authors: [
     {
       name: "Michael Stetson",
-      url: "https://github.com/pdzroot/AniFlow-API",
+      url: "https://github.com/pdzroot/Aninetbox-API",
     },
   ],
   creator: "Michael Stetson",

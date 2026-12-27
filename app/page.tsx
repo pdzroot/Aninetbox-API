@@ -871,7 +871,7 @@ export default function HomePage() {
               </button>
             ))}
             <a
-              href="https://github.com/pdzroot/AniFlow-API"
+              href="https://github.com/pdzroot/Aninetbox-API"
               target="_blank"
               rel="noreferrer"
               className="h-9 px-3.5 rounded-full hover:text-white transition-colors flex items-center"
@@ -1641,7 +1641,7 @@ player.contentWindow?.postMessage({
           <img src="/logo.svg" alt="" className="w-5 h-5 opacity-70" />
           <span>Aninet Box API — Anime, Movies & TV Streaming</span>
         </div>
-        <div>MIT License · Self-hostable Next.js 14 Service</div>
+        <div>© 2026 Piyush (AninetBox) · MIT License · Self-hostable Next.js 14 Service</div>
       </footer>
     </div>
   );
