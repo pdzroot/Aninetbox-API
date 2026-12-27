@@ -484,8 +484,8 @@ aninet-box-api/
 ### Installation
 
 ```bash
-git clone https://github.com/pdzroot/AniFlow-API.git
-cd AniFlow-API
+git clone https://github.com/pdzroot/Aninetbox-API.git
+cd Aninetbox-API
 npm install
 ```
 
