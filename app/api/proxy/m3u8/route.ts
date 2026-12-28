@@ -12,15 +12,15 @@ export const dynamic = "force-dynamic";
 
 const httpAgent = new http.Agent({
   keepAlive: true,
-  maxSockets: 40,
-  maxFreeSockets: 10,
+  maxSockets: 100,
+  maxFreeSockets: 20,
   timeout: 30000,
 });
 
 const httpsAgent = new https.Agent({
   keepAlive: true,
-  maxSockets: 40,
-  maxFreeSockets: 10,
+  maxSockets: 100,
+  maxFreeSockets: 20,
   timeout: 30000,
 });
 
@@ -34,6 +34,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "*",
+  "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
 };
 
 export async function OPTIONS() {
