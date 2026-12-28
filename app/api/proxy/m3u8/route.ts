@@ -506,7 +506,7 @@ export async function GET(request: NextRequest) {
         headers: {
           ...CORS_HEADERS,
           "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8",
-          "Cache-Control": "no-cache, no-store, must-revalidate",
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
         },
       });
     }
@@ -516,7 +516,7 @@ export async function GET(request: NextRequest) {
       headers: {
         ...CORS_HEADERS,
         "Content-Type": String(response.headers["content-type"] || "application/octet-stream"),
-        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
       },
     });
   } catch (err: any) {
