@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
 import http from "http";
 import https from "https";
+import { HttpsProxyAgent } from "https-proxy-agent";
 import { decryptFlixStream, findAndStream } from "@/lib/reanime";
 import { getFreshStreamToken, fetchBufferWithBypass } from "@/lib/token-refresher";
 import { isStreamTokenExpired } from "@/lib/token-utils";
@@ -9,6 +10,22 @@ import { isSafePublicUrl } from "@/shared/validators";
 import { cleanAudioParam, normalizeLanguage } from "@/lib/vidly";
 
 export const dynamic = "force-dynamic";
+
+const OUTBOUND_PROXY_URL =
+  process.env.OUTBOUND_PROXY_URL ||
+  process.env.HTTPS_PROXY ||
+  process.env.HTTP_PROXY ||
+  process.env.PROXY_URL ||
+  "";
+
+let outboundProxyAgent: HttpsProxyAgent<string> | null = null;
+if (OUTBOUND_PROXY_URL) {
+  try {
+    outboundProxyAgent = new HttpsProxyAgent(OUTBOUND_PROXY_URL);
+  } catch (err: any) {
+    console.warn("[m3u8-proxy] Failed to init OUTBOUND_PROXY_URL:", err?.message || err);
+  }
+}
 
 const httpAgent = new http.Agent({
   keepAlive: true,
@@ -25,8 +42,9 @@ const httpsAgent = new https.Agent({
 });
 
 const m3u8Axios = axios.create({
-  httpAgent,
-  httpsAgent,
+  httpAgent: outboundProxyAgent || httpAgent,
+  httpsAgent: outboundProxyAgent || httpsAgent,
+  proxy: false,
   timeout: 15000,
 });
 
