@@ -396,8 +396,8 @@ function resolveAbsolutePlaylistUrl(request: NextRequest, playlistUrl: string): 
   if (playlistUrl.startsWith("http://") || playlistUrl.startsWith("https://")) {
     return playlistUrl;
   }
-  const reqUrl = new URL(request.url);
-  return new URL(playlistUrl, reqUrl.origin).href;
+  const internalPort = process.env.PORT || "3000";
+  return new URL(playlistUrl, `http://127.0.0.1:${internalPort}`).href;
 }
 
 function buildM3u8Request(request: NextRequest): NextRequest {
