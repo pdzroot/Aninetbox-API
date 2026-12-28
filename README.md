@@ -538,6 +538,40 @@ docker run -p 3000:3000 aninet-box-api
 
 ---
 
+## India Trending & Popular Endpoints
+
+Fetch India-focused movies and TV shows powered by TMDB (with 30-minute bounded in-memory caching and CDN `Cache-Control: public, s-maxage=300, stale-while-revalidate=600` headers):
+
+| Endpoint | Description |
+| :--- | :--- |
+| `GET /api/trending?type=all\|movie\|tv&region=IN&page=1&lang=hi` | Trending movies & TV shows (defaults to `region=IN`) |
+| `GET /api/trending/india` | Shorthand alias for India trending catalog |
+| `GET /api/popular?type=all\|movie\|tv&region=IN&page=1&lang=hi` | Popular movies & TV shows (defaults to `region=IN`) |
+| `GET /api/popular/india` | Shorthand alias for India popular catalog |
+
+Each item returns `id`, `tmdbId`, `type`, `title`, `originalTitle`, `overview`, `releaseDate`, `year`, `poster`, `backdrop`, `rating`, `popularity`, `originalLanguage`, `embedUrl`, `m3u8Url`, `playUrl`, and `downloadUrl`.
+
+---
+
+## Recent Updates & Fixes
+
+- **Download Modal & Real Quality/Size Info** (`components/download-modal.tsx`, `lib/episode-download.ts`, `app/api/download/route.ts`):
+  - Added `?info=1` support on `/api/download` for **Anime, Movie, and TV Show** to inspect real HLS qualities with estimated MB/GB file sizes (duration × bandwidth) and detected audio/dub tracks.
+  - Added an interactive download modal with a **Quality + real MB selector** and **multi-audio / voice dub language selector** (with `LIVE` badges for tracks detected in the playlist).
+  - Prevented JSON error responses from ever being saved as video files by verifying `res.ok` and `Content-Type` before downloading.
+  - Added automatic fallback to muxed servers (`buzz`, `yuri`) when the selected server uses separate audio tracks and `ffmpeg` is not installed on the host.
+- **Movie & TV Download Fixes** (`lib/media-service.ts`):
+  - Fixed internal `format=m3u8` resolution and relative playlist URL handling in `handleMovieDownload` and `handleTvDownload`, and exposed `X-Episode-Audio`.
+- **Docker & Cloud Hosting Configs**:
+  - Added production multi-stage [`Dockerfile`](Dockerfile) (Node.js 20 + `ffmpeg`), [`.dockerignore`](.dockerignore), [`render.yaml`](render.yaml), and [`railway.json`](railway.json) for one-click deployment on **Railway, Render, Fly.io, and VPS**.
+- **Stability & Caching** (`lib/tmdb.ts`, `app/api/trending/route.ts`, `app/api/popular/route.ts`):
+  - Bounded the TMDB in-memory cache (`MAX_CACHE_ENTRIES = 500`) to prevent unbounded RAM growth under heavy traffic.
+  - Added CDN-friendly `Cache-Control` headers on trending and popular endpoints.
+- **Branding & Repository Links**:
+  - Updated installation and repository links to `https://github.com/pdzroot/Aninetbox-API.git`.
+
+---
+
 ## Credits
 
 - **[Anime4K](https://github.com/bloc97/Anime4K)** by **[bloc97](https://github.com/bloc97)** — Real-time anime upscaling, restoration, and denoising GLSL shaders (MIT License) bundled in [`public/shaders/anime4k`](public/shaders/anime4k) and executed via WebGL2 in the anime embed player.
