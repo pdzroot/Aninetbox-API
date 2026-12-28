@@ -43,6 +43,16 @@ export interface TmdbTv {
 
 const tmdbCache = new Map<string, { data: any; timestamp: number }>();
 const CACHE_TTL = 30 * 60 * 1000; // 30 mins
+const MAX_CACHE_ENTRIES = 500;
+
+function setTmdbCache(key: string, data: any) {
+  if (tmdbCache.size >= MAX_CACHE_ENTRIES) {
+    // Evict oldest entry to prevent unbounded memory growth / OOM crashes
+    const oldestKey = tmdbCache.keys().next().value;
+    if (oldestKey !== undefined) tmdbCache.delete(oldestKey);
+  }
+  tmdbCache.set(key, { data, timestamp: Date.now() });
+}
 
 export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie | null> {
   const cacheKey = `movie_${tmdbId}`;
@@ -70,7 +80,7 @@ export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie | null> {
       vote_average: d.vote_average,
       genres: d.genres?.map((g: any) => g.name) || [],
     };
-    tmdbCache.set(cacheKey, { data: movie, timestamp: Date.now() });
+    setTmdbCache(cacheKey, { data: movie, timestamp: Date.now() });
     return movie;
   } catch (err: any) {
     return null;
@@ -112,7 +122,7 @@ export async function getTmdbTv(tmdbId: number): Promise<TmdbTv | null> {
       vote_average: d.vote_average,
       genres: d.genres?.map((g: any) => g.name) || [],
     };
-    tmdbCache.set(cacheKey, { data: tv, timestamp: Date.now() });
+    setTmdbCache(cacheKey, { data: tv, timestamp: Date.now() });
     return tv;
   } catch (err: any) {
     return null;
@@ -289,6 +299,6 @@ export async function getTmdbIndiaCatalog(options: {
     type,
     results,
   };
-  tmdbCache.set(cacheKey, { data: payload, timestamp: Date.now() });
+  setTmdbCache(cacheKey, { data: payload, timestamp: Date.now() });
   return payload;
 }
