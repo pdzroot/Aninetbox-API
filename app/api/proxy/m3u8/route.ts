@@ -18,7 +18,7 @@ const OUTBOUND_PROXY_URL =
   process.env.PROXY_URL ||
   "";
 
-let outboundProxyAgent: HttpsProxyAgent<string> | null = null;
+let outboundProxyAgent: HttpsProxyAgent | null = null;
 if (OUTBOUND_PROXY_URL) {
   try {
     outboundProxyAgent = new HttpsProxyAgent(OUTBOUND_PROXY_URL);
