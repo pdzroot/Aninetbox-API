@@ -363,7 +363,9 @@ export async function handleTvPlay(
         serverId: chosenSource.id,
         audioTracks: chosenSource.audioTracks || [],
         subtitles: chosenSource.subtitles || [],
-        seasons: tmdbData?.seasons,
+        number_of_seasons: tmdbData?.number_of_seasons ?? (tmdbData?.seasons?.length || 0),
+        number_of_episodes: tmdbData?.number_of_episodes ?? 0,
+        seasons: tmdbData?.seasons || [],
         sources: sources.map((s) => ({
           id: s.id,
           server: s.server,

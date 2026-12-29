@@ -63,7 +63,7 @@ export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie | null> {
 
   try {
     const res = await axios.get(`${TMDB_BASE_URL}/movie/${tmdbId}?api_key=${TMDB_API_KEY}`, {
-      timeout: 6000,
+      timeout: 12000,
     });
     const d = res.data;
     const year = d.release_date ? d.release_date.split("-")[0] : undefined;
@@ -96,7 +96,7 @@ export async function getTmdbTv(tmdbId: number): Promise<TmdbTv | null> {
 
   try {
     const res = await axios.get(`${TMDB_BASE_URL}/tv/${tmdbId}?api_key=${TMDB_API_KEY}`, {
-      timeout: 6000,
+      timeout: 12000,
     });
     const d = res.data;
     const year = d.first_air_date ? d.first_air_date.split("-")[0] : undefined;
