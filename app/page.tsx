@@ -12,6 +12,7 @@ import { SeasonSelect } from "@/components/season-select";
 import { useAnimeSeasons } from "@/components/use-anime-seasons";
 import { seasonLabel } from "@/lib/anime-seasons";
 import { DownloadModal } from "@/components/download-modal";
+import { SeasonEpisodeBrowser } from "@/components/season-episode-browser";
 
 function FlagIcon({ countryCode, className }: { countryCode?: string; className?: string }) {
   const code = (countryCode || "GB").toUpperCase();
@@ -1319,6 +1320,54 @@ export default function HomePage() {
                 </motion.p>
               )}
             </AnimatePresence>
+
+            {/* Bottom Season bar (single line) + Numbered Episode grid (1, 2, 3...) */}
+            {mediaKind === "tv" && (
+              <SeasonEpisodeBrowser
+                seasons={
+                  tvSeasons.length > 0
+                    ? tvSeasons.map((s: any) => ({
+                        key: s.season_number,
+                        label: `Season ${s.season_number}`,
+                        episodeCount: s.episode_count || 1,
+                      }))
+                    : [{ key: tvSeason, label: `Season ${tvSeason}`, episodeCount: tvEpisodeMax < 9000 ? tvEpisodeMax : 12 }]
+                }
+                selectedSeasonKey={tvSeason}
+                currentEpisode={tvEpisode}
+                onSelectSeason={(key) => {
+                  setTvSeason(Number(key));
+                  setTvEpisode(1);
+                }}
+                onSelectEpisode={(ep) => setTvEpisode(ep)}
+              />
+            )}
+            {mediaKind === "anime" && (
+              <SeasonEpisodeBrowser
+                seasons={
+                  animeSeasonOptions.length > 0
+                    ? animeSeasonOptions.map((opt: any) => ({
+                        key: opt.value,
+                        label: opt.label,
+                        episodeCount:
+                          animeSeasons.find((s: any) => s.anilistId === opt.value)?.episodes ||
+                          (media?.episodes && opt.value === animeSeason?.anilistId ? media.episodes : 12),
+                      }))
+                    : [{ key: animeId || "1", label: "Season 1", episodeCount: maxEp < 9000 ? maxEp : 12 }]
+                }
+                selectedSeasonKey={animeSeason?.anilistId || animeId || "1"}
+                currentEpisode={episode}
+                onSelectSeason={(key) => {
+                  const found = animeSeasons.find((s: any) => s.anilistId === Number(key));
+                  if (found) {
+                    setEmbedType("ani");
+                    setAnimeId(String(found.anilistId));
+                    setEpisode(1);
+                  }
+                }}
+                onSelectEpisode={(ep) => setEpisode(ep)}
+              />
+            )}
           </div>
         </div>
       </section>
