@@ -1350,7 +1350,7 @@ export default function HomePage() {
                         key: opt.value,
                         label: opt.label,
                         episodeCount:
-                          animeSeasons.find((s: any) => s.anilistId === opt.value)?.episodes ||
+                          (animeSeasons.find((s: any) => s.anilistId === opt.value) as any)?.episodes ||
                           (media?.episodes && opt.value === animeSeason?.anilistId ? media.episodes : 12),
                       }))
                     : [{ key: animeId || "1", label: "Season 1", episodeCount: maxEp < 9000 ? maxEp : 12 }]
