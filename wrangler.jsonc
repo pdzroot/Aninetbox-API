@@ -1,0 +1,8 @@
+// The app runs on Railway. Cloudflare cannot build it as it is (the OpenNext adapter
+// does not support Next.js 14), so this Worker only forwards visitors to Railway.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "aninetbox-api",
+  "main": "cloudflare/redirect.js",
+  "compatibility_date": "2026-12-17"
+}
