@@ -39,9 +39,9 @@ export async function GET(request: NextRequest) {
         season_number: s.season_number,
         name: s.name || `Season ${s.season_number}`,
         episode_count: Number(s.episode_count) || 0,
-        air_date: s.air_date || null,
-        poster_path: s.poster_path
-          ? `https://image.tmdb.org/t/p/w342${s.poster_path}`
+        air_date: (s as any).air_date || null,
+        poster_path: (s as any).poster_path
+          ? `https://image.tmdb.org/t/p/w342${(s as any).poster_path}`
           : null,
       })),
     });
