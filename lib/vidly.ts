@@ -375,6 +375,21 @@ async function fetchVidlyHttp(opts: {
       }
     }
 
+    // The outbound proxy can be blocked by the video host while a direct request works.
+    // Without the manifest the audio languages are unknown, so retry it without the proxy.
+    if (
+      mode === "manifest" &&
+      OUTBOUND_PROXY_URL &&
+      (!currentRes || (currentRes.status >= 400 && ![404, 410, 451].includes(currentRes.status)))
+    ) {
+      try {
+        // Native fetch ignores the proxy settings.
+        const dRes = await fetch(url, { headers: manualHeaders, signal: AbortSignal.timeout(timeoutMs) });
+        const dBody = await dRes.text();
+        if (dRes.ok) return { status: dRes.status, body: dBody };
+      } catch {}
+    }
+
     if (currentRes) {
       lastResult = currentRes;
 
@@ -746,6 +761,7 @@ export async function getVidlyKatanaSources(
     }
 
     const providersToFetch = ["katana-sub", "katana-dub", "katana-multi"];
+    let guessedAudio = false;
 
     const streamResults = await Promise.all(
       providersToFetch.map(async (prov, idx): Promise<VidlyKatanaSource | null> => {
@@ -786,6 +802,8 @@ export async function getVidlyKatanaSources(
         } catch {}
 
         if (audioTracks.length === 0) {
+          console.warn(`[vidly] Could not read audio languages for ${prov}, anilist ${anilistId} ep ${episode}`);
+          guessedAudio = true;
           audioTracks = isDub
             ? [{ id: "en", name: "English", label: "English", lang: "en", countryCode: "gb", flag: "🇬🇧", default: true }]
             : isMulti
@@ -821,7 +839,12 @@ export async function getVidlyKatanaSources(
     const hasDub = sources.some((s) => s.type === "DUB" || s.hasDub);
 
     if (sources.length > 0) {
-      const ttl = sources.length >= 2 || hasDub ? CACHE_TTL : PARTIAL_CACHE_TTL * 3;
+      // A guessed language list is kept only briefly so the next request can read the real one.
+      const ttl = guessedAudio
+        ? PARTIAL_CACHE_TTL
+        : sources.length >= 2 || hasDub
+        ? CACHE_TTL
+        : PARTIAL_CACHE_TTL * 3;
       vidlyCache.set(cacheKey, { data: sources, expiresAt: Date.now() + ttl });
     }
 
