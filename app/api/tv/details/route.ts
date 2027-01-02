@@ -35,15 +35,22 @@ export async function GET(request: NextRequest) {
       name: tv.name,
       totalSeasons: seasons.length || tv.number_of_seasons || 1,
       totalEpisodes: tv.number_of_episodes || totalFromSeasons || 0,
-      seasons: seasons.map((s) => ({
-        season_number: s.season_number,
-        name: s.name || `Season ${s.season_number}`,
-        episode_count: Number(s.episode_count) || 0,
-        air_date: (s as any).air_date || null,
-        poster_path: (s as any).poster_path
-          ? `https://image.tmdb.org/t/p/w342${(s as any).poster_path}`
-          : null,
-      })),
+      seasons: seasons.map((s) => {
+        const rawPoster = (s as any).poster_path;
+        const posterUrl =
+          typeof rawPoster === "string" && rawPoster
+            ? rawPoster.startsWith("http")
+              ? rawPoster
+              : `https://image.tmdb.org/t/p/w342${rawPoster}`
+            : null;
+        return {
+          season_number: s.season_number,
+          name: s.name || `Season ${s.season_number}`,
+          episode_count: Number(s.episode_count) || 0,
+          air_date: (s as any).air_date || null,
+          poster_path: posterUrl,
+        };
+      }),
     });
   } catch (err: any) {
     console.error("[/api/tv/details] error:", err?.message || err);
